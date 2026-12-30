@@ -39,7 +39,7 @@ export function ServerForm({ initialData, onSubmit, onCancel }: ServerFormProps)
             ns5: "", ns5Ip: "",
         },
 
-        module: initialData?.module || {
+        module: initialData?.module ? { rejectUnauthorized: true, ...initialData.module } : {
             type: "cpanel",
             username: "root",
             password: "",
@@ -47,6 +47,7 @@ export function ServerForm({ initialData, onSubmit, onCancel }: ServerFormProps)
             isSecure: true,
             port: 2087,
             isPortOverride: false,
+            rejectUnauthorized: true,
         },
 
         accessControl: initialData?.accessControl || "unrestricted",
@@ -67,10 +68,10 @@ export function ServerForm({ initialData, onSubmit, onCancel }: ServerFormProps)
         }));
     };
 
-    const handleModuleChange = (field: string, value: any) => {
+    const handleModuleChange = (changes: Partial<ServerConfig["module"]>) => {
         setFormData(prev => ({
             ...prev,
-            module: { ...prev.module, [field]: value }
+            module: { ...prev.module, ...changes }
         }));
     };
 
@@ -90,8 +91,9 @@ export function ServerForm({ initialData, onSubmit, onCancel }: ServerFormProps)
                         setFormData={setFormData}
                     />
                     <ModuleConfig
-                        formData={formData}
-                        handleModuleChange={handleModuleChange}
+                        serverId={initialData?.id}
+                        module={formData.module}
+                        onChange={handleModuleChange}
                     />
                 </div>
 

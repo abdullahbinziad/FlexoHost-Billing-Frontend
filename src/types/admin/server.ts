@@ -12,9 +12,9 @@ export interface ServerConfig {
     isEnabled: boolean;
 
     // New Fields
-    location: "USA" | "Malaysia" | "Singapore" | "Bangladesh" | "Germany" | "Finland";
+    location: string;
     /** A server can belong to multiple groups */
-    groups: ("Web Hosting" | "BDIX Hosting" | "Turbo Hosting" | "Ecommerce Hosting" | "VPS" | "BDIX Vps")[];
+    groups: string[];
 
     // Nameservers
     nameservers: {
@@ -34,16 +34,21 @@ export interface ServerConfig {
         isSecure: boolean;
         port: number;
         isPortOverride: boolean;
+        /** Verify the panel's SSL certificate */
+        rejectUnauthorized?: boolean;
+        /** Sent by the API instead of the secrets themselves */
+        hasApiToken?: boolean;
+        hasPassword?: boolean;
     };
 
     // Access Control
     accessControl: "unrestricted" | "restricted";
 
-    /** Last synced cPanel account count from WHM (display only). */
+    /** Last synced number of accounts or VPS on the server (display only). */
     accountCount?: number;
     /** When account count was last synced (ISO string). */
     accountCountSyncedAt?: string;
-    /** Last synced WHM package names from this server. */
+    /** Last synced package (cPanel) or plan (Virtualizor) names from this server. */
     whmPackages?: string[];
     /** When packages were last synced (ISO string). */
     whmPackagesSyncedAt?: string;
@@ -66,22 +71,9 @@ export interface ServerGroup {
     servers: string[]; // Server IDs
 }
 
-export type ServerGroupOption = ServerConfig["groups"][number];
-
-/** Single source of truth for server group options. Use for server config, product module config, filters, etc. */
-export const SERVER_GROUP_OPTIONS: readonly ServerGroupOption[] = [
-    "Web Hosting",
-    "BDIX Hosting",
-    "Turbo Hosting",
-    "Ecommerce Hosting",
-    "VPS",
-    "BDIX Vps",
-] as const;
-
 /** Get server groups array (supports legacy single `group` from API). */
-export function getServerGroups(server: { groups?: ServerGroupOption[]; group?: string } | null | undefined): ServerGroupOption[] {
+export function getServerGroups(server: { groups?: string[]; group?: string } | null | undefined): string[] {
     if (!server) return [];
     if (Array.isArray(server.groups) && server.groups.length > 0) return server.groups;
-    if ((server as { group?: string }).group) return [(server as { group: string }).group as ServerGroupOption];
-    return [];
+    return server.group ? [server.group] : [];
 }

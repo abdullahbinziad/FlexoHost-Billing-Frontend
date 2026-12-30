@@ -40,6 +40,8 @@ export interface Product {
         name: string;
         serverGroup?: string;
         packageName?: string; // e.g. "2 GB BDIX"
+        /** Operating systems the customer can choose for a VPS. The first one is the default. */
+        osTemplates?: string[];
     };
     // Free Domain Settings
     freeDomain?: {

@@ -17,7 +17,7 @@ types/
 ├── hosting-manage.ts  # HostingServiceDetails, SidebarSection (detail view)
 ├── invoice.ts         # Invoice, InvoiceItem, InvoiceStatus
 ├── navigation.ts      # NavItem, SubMenuItem
-├── vps-manage.ts      # VPSServiceDetails
+├── vps-manage.ts      # VPSServiceDetails, VpsInfo, power types
 │
 ├── admin.ts           # Barrel for admin types
 └── admin/

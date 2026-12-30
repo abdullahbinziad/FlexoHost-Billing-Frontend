@@ -19,19 +19,12 @@ import { toast } from "sonner";
 import { devLog } from "@/lib/devLog";
 import { DataTablePagination } from "@/components/shared/DataTablePagination";
 import { ConfirmActionDialog } from "@/components/shared/ConfirmActionDialog";
-import { getServerGroups, SERVER_GROUP_OPTIONS, type ServerConfig, type ServerGroupOption } from "@/types/admin";
-
-const SERVER_LOCATIONS = [
-    "USA",
-    "Malaysia",
-    "Singapore",
-    "Bangladesh",
-    "Germany",
-    "Finland",
-] as const;
-
-type FilterGroup = "all" | ServerGroupOption;
-type FilterLocation = "all" | (typeof SERVER_LOCATIONS)[number];
+import { ServerGroupsCard } from "@/components/admin/servers/ServerGroupsCard";
+import { TestConnectionButton } from "@/components/admin/servers/TestConnectionButton";
+import { getServerModule } from "@/constants/serverModules";
+import { useServerGroupNames, useServerLocations } from "@/hooks/useServerOptions";
+import { apiErrorMessage } from "@/lib/apiErrorMessage";
+import { getServerGroups, type ServerConfig } from "@/types/admin";
 
 export default function ServerConfigPage() {
     const { data: servers = [], isLoading, refetch } = useGetServersQuery();
@@ -40,15 +33,17 @@ export default function ServerConfigPage() {
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(20);
 
-    const [filterGroup, setFilterGroup] = useState<FilterGroup>("all");
-    const [filterLocation, setFilterLocation] = useState<FilterLocation>("all");
+    const [filterGroup, setFilterGroup] = useState("all");
+    const [filterLocation, setFilterLocation] = useState("all");
+    const groupNames = useServerGroupNames();
+    const locations = useServerLocations();
 
     const handleGroupChange = (value: string) => {
-        setFilterGroup(value as FilterGroup);
+        setFilterGroup(value);
         setPage(1);
     };
     const handleLocationChange = (value: string) => {
-        setFilterLocation(value as FilterLocation);
+        setFilterLocation(value);
         setPage(1);
     };
 
@@ -96,10 +91,7 @@ export default function ServerConfigPage() {
     const paginatedServers = filteredServers.slice((page - 1) * pageSize, page * pageSize);
     const totalPages = Math.ceil(filteredServers.length / pageSize) || 1;
 
-    // Get unique groups and locations for filter options
-    // These are now derived from constants, not server data
-    // const uniqueGroups = Array.from(new Set(servers.map((s) => s.group).filter(Boolean))); // Removed
-    // const uniqueLocations = Array.from(new Set(servers.map((s) => s.location).filter(Boolean))); // Removed
+    const serverTypes = Array.from(new Set(paginatedServers.map((s) => s.module.type)));
 
     if (isLoading) {
         return (
@@ -115,8 +107,7 @@ export default function ServerConfigPage() {
                 <div>
                     <h1 className="text-2xl font-bold tracking-tight">Servers</h1>
                     <p className="text-sm text-muted-foreground mt-1">
-                        Configure your servers for WHMCS communication.
-                        Default servers are marked with an asterisk (*).
+                        Connect the servers where customer hosting accounts and VPS are created.
                     </p>
                 </div>
                 <Button size="sm" variant="outline" onClick={handleRefresh}>
@@ -145,7 +136,7 @@ export default function ServerConfigPage() {
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="all">All Groups</SelectItem>
-                            {SERVER_GROUP_OPTIONS.map((group) => (
+                            {groupNames.map((group) => (
                                 <SelectItem key={group} value={group}>
                                     {group}
                                 </SelectItem>
@@ -159,7 +150,7 @@ export default function ServerConfigPage() {
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="all">All Locations</SelectItem>
-                            {SERVER_LOCATIONS.map((location) => (
+                            {locations.map((location) => (
                                 <SelectItem key={location} value={location}>
                                     {location}
                                 </SelectItem>
@@ -183,8 +174,8 @@ export default function ServerConfigPage() {
                         <div>Server Name</div>
                         <div>IP Address</div>
                         <div>Accounts</div>
-                        <div>WHMCS Usage Stats</div>
                         <div>Status</div>
+                        <div>Connection</div>
                         <div></div>
                     </div>
                 </CardHeader>
@@ -197,51 +188,23 @@ export default function ServerConfigPage() {
                         </div>
                     ) : (
                         <>
-                            {/* cPanel Section */}
-                            {paginatedServers.some((s) => s.module.type === "cpanel") && (
-                                <div className="bg-muted/30 px-4 py-2 font-semibold text-sm border-b">
-                                    cPanel
+                            {serverTypes.map((type) => (
+                                <div key={type}>
+                                    <div className="bg-muted/30 px-4 py-2 font-semibold text-sm border-b">
+                                        {getServerModule(type)?.label ?? `${type} (not supported)`}
+                                    </div>
+                                    {paginatedServers
+                                        .filter((s) => s.module.type === type)
+                                        .map((server) => (
+                                            <ServerRow
+                                                key={server.id}
+                                                server={server}
+                                                onDelete={() => handleDeleteServer(server.id)}
+                                                onDuplicate={() => handleDuplicateServer(server.id)}
+                                            />
+                                        ))}
                                 </div>
-                            )}
-                            {paginatedServers
-                                .filter((s) => s.module.type === "cpanel")
-                                .map((server) => (
-                                    <ServerRow
-                                        key={server.id}
-                                        server={server}
-                                        onDelete={() => handleDeleteServer(server.id)}
-                                        onDuplicate={() => handleDuplicateServer(server.id)}
-                                    />
-                                ))}
-
-                            {/* Virtualizor Section */}
-                            {paginatedServers.some((s) => s.module.type === "virtualizor") && (
-                                <div className="bg-muted/30 px-4 py-2 font-semibold text-sm border-b">
-                                    Virtualizor cloud
-                                </div>
-                            )}
-                            {paginatedServers
-                                .filter((s) => s.module.type === "virtualizor")
-                                .map((server) => (
-                                    <ServerRow
-                                        key={server.id}
-                                        server={server}
-                                        onDelete={() => handleDeleteServer(server.id)}
-                                        onDuplicate={() => handleDuplicateServer(server.id)}
-                                    />
-                                ))}
-
-                            {/* Other/Generic Section - Grouped by request */}
-                            {paginatedServers
-                                .filter((s) => s.module.type !== "cpanel" && s.module.type !== "virtualizor")
-                                .map((server) => (
-                                    <ServerRow
-                                        key={server.id}
-                                        server={server}
-                                        onDelete={() => handleDeleteServer(server.id)}
-                                        onDuplicate={() => handleDuplicateServer(server.id)}
-                                    />
-                                ))}
+                            ))}
                         </>
                     )}
                 </CardContent>
@@ -259,6 +222,7 @@ export default function ServerConfigPage() {
                     setPage(1);
                 }}
             />
+            <ServerGroupsCard />
         </div>
     );
 }
@@ -266,7 +230,7 @@ export default function ServerConfigPage() {
 function ServerRow({ server, onDelete, onDuplicate }: { server: ServerConfig; onDelete: () => void; onDuplicate: () => void }) {
     const [syncAccounts, { isLoading: isSyncing }] = useSyncServerAccountsMutation();
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-    const isCpanel = server.module?.type === "cpanel";
+    const serverModule = getServerModule(server.module?.type);
     const accountsDisplay =
         server.accountCount != null
             ? `${server.accountCount} / ${server.maxAccounts ?? 200}`
@@ -275,12 +239,9 @@ function ServerRow({ server, onDelete, onDuplicate }: { server: ServerConfig; on
     const handleSyncAccounts = async () => {
         try {
             const result = await syncAccounts(server.id).unwrap();
-            toast.success(`Synced: ${result.count}/${result.maxAccounts} accounts, ${result.packageCount} package(s)`);
+            toast.success(`Synced: ${result.count}/${result.maxAccounts} ${serverModule?.accountsLabel}, ${result.packageCount} plan(s)`);
         } catch (err: unknown) {
-            const message = err && typeof err === "object" && "data" in err
-                ? (err as { data?: { message?: string } }).data?.message
-                : "Failed to sync accounts";
-            toast.error(message ?? "Failed to sync accounts");
+            toast.error(apiErrorMessage(err, "Failed to sync the server"));
         }
     };
 
@@ -304,14 +265,14 @@ function ServerRow({ server, onDelete, onDuplicate }: { server: ServerConfig; on
                 <div className="text-sm font-mono truncate">{server.ipAddress}</div>
                 <div className="text-sm flex items-center gap-2">
                     {accountsDisplay}
-                    {isCpanel && (
+                    {serverModule && (
                         <Button
                             size="sm"
                             variant="outline"
                             className="h-7 px-2"
                             onClick={handleSyncAccounts}
                             disabled={isSyncing}
-                            title="Sync account count from WHM"
+                            title={`Sync the number of ${serverModule.accountsLabel} and the plans`}
                         >
                             {isSyncing ? (
                                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -321,7 +282,6 @@ function ServerRow({ server, onDelete, onDuplicate }: { server: ServerConfig; on
                         </Button>
                     )}
                 </div>
-                <div className="text-sm">{server.stats?.whmcsUsage || "-"}</div>
                 <div>
                     <Badge
                         variant={server.isEnabled ? "default" : "secondary"}
@@ -330,6 +290,7 @@ function ServerRow({ server, onDelete, onDuplicate }: { server: ServerConfig; on
                         {server.isEnabled ? "Active" : "Disabled"}
                     </Badge>
                 </div>
+                <div>{serverModule && <TestConnectionButton serverId={server.id} />}</div>
                 <div className="flex gap-2 justify-end">
                     <Link href={`/admin/server-config/${server.id}`}>
                         <Button size="icon" variant="ghost" title="Edit Server">

@@ -1,7 +1,7 @@
 import { api } from "./baseApi";
 import { ApiResponse } from "@/types/api";
 import type { HostingService } from "@/types/hosting";
-import type { HostingServiceDetails } from "@/types/hosting-manage";
+import type { VPSServiceDetails, VpsInfo, VpsPowerAction, VpsPowerState } from "@/types/vps-manage";
 import {
   SERVICE_STATUS,
   normalizeServiceStatus,
@@ -140,10 +140,10 @@ export function mapServiceToHostingService(s: ClientServiceApiItem): HostingServ
   };
 }
 
-/** Map backend service + details to HostingServiceDetails for /hosting/[id] manage page */
+/** Map backend service + details to VPSServiceDetails for /hosting/[id] manage page */
 export function mapServiceWithDetailsToHostingDetails(
   res: ClientServiceWithDetailsResponse
-): HostingServiceDetails {
+): VPSServiceDetails {
   const svc = res.service;
   const details = res.details || {};
   const base = mapServiceToHostingService(svc);
@@ -155,12 +155,14 @@ export function mapServiceWithDetailsToHostingDetails(
 
   return {
     ...base,
-    serverLocation: details.serverLocation ?? orderedLoc ?? base.serverLocation,
+    serverLocation: details.serverLocation ?? (details.region as string | undefined) ?? orderedLoc ?? base.serverLocation,
     domain:
       details.primaryDomain ||
+      (details.hostname as string | undefined) ||
       details.domainName ||
       (base.identifier && base.identifier !== "—" ? base.identifier : "—"),
     rawStatus: svc.status,
+    vps: base.productType === "vps" ? mapVpsInfo(res.details) : undefined,
     packageName: ((svc as any).meta?.adminPackageName as string) || base.name,
     packageProductId: ((svc as any).meta?.adminPackageProductId as string) || undefined,
     usage: {
@@ -204,6 +206,20 @@ export function mapServiceWithDetailsToHostingDetails(
       lastPasswordUpdatedAt: ((svc as any).meta?.lastModulePasswordUpdatedAt as string) || undefined,
       lastUsedAt: ((svc as any).meta?.lastModuleUsedAt as string) || undefined,
     },
+  };
+}
+
+function mapVpsInfo(details: ClientServiceWithDetailsResponse["details"]): VpsInfo | undefined {
+  if (!details?.plan) return undefined;
+  const plan = details.plan as { cpuCores?: number; ramMb?: number; diskGb?: number };
+  return {
+    hostname: details.hostname as string | undefined,
+    ipAddresses: (details.ipAddresses as string[] | undefined) ?? [],
+    osImage: String(details.osImage ?? ""),
+    cpuCores: plan.cpuCores ?? 0,
+    ramMb: plan.ramMb ?? 0,
+    diskGb: plan.diskGb ?? 0,
+    isLinked: Boolean(details.serverId && details.instanceRemoteId),
   };
 }
 
@@ -357,7 +373,7 @@ export const servicesApi = api.injectEndpoints({
           ]
           : [{ type: "Service", id: `LIST-${clientId}` }],
     }),
-    getClientServiceById: builder.query<HostingServiceDetails | null, { clientId: string; serviceId: string }>({
+    getClientServiceById: builder.query<VPSServiceDetails | null, { clientId: string; serviceId: string }>({
       query: ({ clientId, serviceId }) => `/services/client/${clientId}/${serviceId}`,
       transformResponse: (response: ApiResponse<ClientServiceWithDetailsResponse> | null) => {
         if (!response?.data) return null;
@@ -424,6 +440,28 @@ export const servicesApi = api.injectEndpoints({
       transformResponse: (response: ApiResponse<{ disk: { usedMb: number; limitMb: number }; bandwidth: { usedMb: number; limitMb: number }; updatedAt: string }>) =>
         response.data ?? { disk: { usedMb: 0, limitMb: 0 }, bandwidth: { usedMb: 0, limitMb: 0 }, updatedAt: new Date().toISOString() },
       invalidatesTags: (_result, _err, { serviceId }) => [{ type: "Service", id: `${serviceId}-usage` }],
+    }),
+
+    getVpsStatus: builder.query<
+      { powerState: VpsPowerState; ipAddresses: string[] },
+      { clientId: string; serviceId: string }
+    >({
+      query: ({ clientId, serviceId }) => `/services/client/${clientId}/${serviceId}/vps/status`,
+      transformResponse: (response: ApiResponse<{ powerState: VpsPowerState; ipAddresses: string[] }>) => response.data,
+    }),
+    powerVps: builder.mutation<void, { clientId: string; serviceId: string; action: VpsPowerAction }>({
+      query: ({ clientId, serviceId, action }) => ({
+        url: `/services/client/${clientId}/${serviceId}/vps/power`,
+        method: "POST",
+        body: { action },
+      }),
+    }),
+    revealVpsRootPassword: builder.mutation<string, { clientId: string; serviceId: string }>({
+      query: ({ clientId, serviceId }) => ({
+        url: `/services/client/${clientId}/${serviceId}/vps/root-password`,
+        method: "POST",
+      }),
+      transformResponse: (response: ApiResponse<{ password: string }>) => response.data.password,
     }),
 
     // Admin service actions (require admin role). Pass { serviceId, clientId? } to also invalidate client list.
@@ -801,6 +839,9 @@ export const {
   useLazyGetShortcutLoginUrlQuery,
   useGetHostingUsageQuery,
   useRefreshHostingUsageMutation,
+  useGetVpsStatusQuery,
+  usePowerVpsMutation,
+  useRevealVpsRootPasswordMutation,
   useAdminSuspendServiceMutation,
   useAdminUnsuspendServiceMutation,
   useAdminTerminateServiceMutation,

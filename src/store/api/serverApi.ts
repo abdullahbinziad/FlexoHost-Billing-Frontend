@@ -29,7 +29,7 @@ export const serverApi = api.injectEndpoints({
                 body: data,
             }),
             transformResponse: (response: ApiResponse<ServerConfig>) => response.data,
-            invalidatesTags: [{ type: "Server", id: "LIST" }],
+            invalidatesTags: [{ type: "Server", id: "LIST" }, { type: "ServerGroup", id: "LIST" }],
         }),
         updateServer: builder.mutation<ServerConfig, { id: string; data: Partial<ServerConfig> }>({
             query: ({ id, data }) => ({
@@ -38,14 +38,22 @@ export const serverApi = api.injectEndpoints({
                 body: data,
             }),
             transformResponse: (response: ApiResponse<ServerConfig>) => response.data,
-            invalidatesTags: (result, error, { id }) => [{ type: "Server", id }, { type: "Server", id: "LIST" }],
+            invalidatesTags: (result, error, { id }) => [
+                { type: "Server", id },
+                { type: "Server", id: "LIST" },
+                { type: "ServerGroup", id: "LIST" },
+            ],
         }),
         deleteServer: builder.mutation<void, string>({
             query: (id) => ({
                 url: `/servers/${id}`,
                 method: "DELETE",
             }),
-            invalidatesTags: (result, error, id) => [{ type: "Server", id }, { type: "Server", id: "LIST" }],
+            invalidatesTags: (result, error, id) => [
+                { type: "Server", id },
+                { type: "Server", id: "LIST" },
+                { type: "ServerGroup", id: "LIST" },
+            ],
         }),
 
         duplicateServer: builder.mutation<ServerConfig, string>({
@@ -54,7 +62,7 @@ export const serverApi = api.injectEndpoints({
                 method: "POST",
             }),
             transformResponse: (response: ApiResponse<ServerConfig>) => response.data,
-            invalidatesTags: [{ type: "Server", id: "LIST" }],
+            invalidatesTags: [{ type: "Server", id: "LIST" }, { type: "ServerGroup", id: "LIST" }],
         }),
 
         getServerPackages: builder.query<{ packages: { name?: string; [k: string]: unknown }[] }, string>({
@@ -63,6 +71,12 @@ export const serverApi = api.injectEndpoints({
                 packages: response?.data?.packages ?? [],
             }),
             providesTags: (result, error, serverId) => [{ type: "Server", id: `${serverId}-packages` }],
+        }),
+
+        /** Operating systems installed on a VPS server. */
+        getServerOsTemplates: builder.query<string[], string>({
+            query: (serverId) => `/servers/${serverId}/os-templates`,
+            transformResponse: (response: ApiResponse<{ osTemplates: string[] }>) => response?.data?.osTemplates ?? [],
         }),
 
         testServerConnection: builder.mutation<{ success: boolean; message?: string; error?: string }, string>({
@@ -126,7 +140,7 @@ export const serverApi = api.injectEndpoints({
                 body: data,
             }),
             transformResponse: (response: ApiResponse<ServerGroup>) => response.data,
-            invalidatesTags: [{ type: "ServerGroup", id: "LIST" }],
+            invalidatesTags: ["Server", { type: "ServerGroup", id: "LIST" }],
         }),
         updateServerGroup: builder.mutation<ServerGroup, { id: string; data: Partial<ServerGroup> }>({
             query: ({ id, data }) => ({
@@ -135,7 +149,7 @@ export const serverApi = api.injectEndpoints({
                 body: data,
             }),
             transformResponse: (response: ApiResponse<ServerGroup>) => response.data,
-            invalidatesTags: (result, error, { id }) => [{ type: "ServerGroup", id }, { type: "ServerGroup", id: "LIST" }],
+            invalidatesTags: (result, error, { id }) => ["Server", { type: "ServerGroup", id }, { type: "ServerGroup", id: "LIST" }],
         }),
         deleteServerGroup: builder.mutation<void, string>({
             query: (id) => ({
@@ -151,6 +165,7 @@ export const {
     useGetServersQuery,
     useGetServerQuery,
     useGetServerPackagesQuery,
+    useGetServerOsTemplatesQuery,
     useTestServerConnectionMutation,
     useSyncServerAccountsMutation,
     useAddServerMutation,

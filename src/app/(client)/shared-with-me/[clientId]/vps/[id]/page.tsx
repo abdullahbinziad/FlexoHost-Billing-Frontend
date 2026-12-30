@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useGetClientServiceByIdQuery } from "@/store/api/servicesApi";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { VPSManagePage } from "@/components/client/vps-manage/VPSManagePage";
 
 export default function SharedWithMeVPSManagePage() {
   const params = useParams();
@@ -48,18 +48,5 @@ export default function SharedWithMeVPSManagePage() {
     );
   }
 
-  return (
-    <div className="space-y-4 max-w-2xl">
-      <Card>
-        <CardHeader>
-          <CardTitle>VPS: {service.name || service.identifier || service.id}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground">
-            Status: {service.status}. Full VPS management for shared access can be expanded here.
-          </p>
-        </CardContent>
-      </Card>
-    </div>
-  );
+  return <VPSManagePage clientId={clientId} service={service} listHref={`/shared-with-me/${clientId}`} />;
 }

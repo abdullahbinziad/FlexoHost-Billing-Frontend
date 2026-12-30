@@ -2,6 +2,7 @@
 
 import { ServerForm } from "@/components/admin/servers/ServerForm";
 import { devLog } from "@/lib/devLog";
+import { apiErrorMessage } from "@/lib/apiErrorMessage";
 import { ServerConfig } from "@/types/admin";
 import { PageHeader } from "@/components/ui/page-header";
 import { useRouter } from "next/navigation";
@@ -14,16 +15,12 @@ export default function AddServerPage() {
     const [addServer, { isLoading }] = useAddServerMutation();
 
     const handleSubmit = async (data: Omit<ServerConfig, "id">) => {
-        if (data.module?.type === "cpanel" && !(data.module?.apiToken ?? "").trim()) {
-            toast.error("API Token is required for cPanel servers (needed for account creation and package listing)");
-            return;
-        }
         try {
-            await addServer(data).unwrap();
-            toast.success("Server created successfully");
-            router.push("/admin/server-config");
+            const server = await addServer(data).unwrap();
+            toast.success("Server saved. Test the connection next.");
+            router.push(`/admin/server-config/${server.id}`);
         } catch (error) {
-            toast.error("Failed to create server");
+            toast.error(apiErrorMessage(error, "Failed to create server"));
             devLog(error);
         }
     };

@@ -122,7 +122,9 @@ export function ServiceModuleActionsCard({
     }
     return cpanelServers;
   }, [cpanelServers, productServerGroup]);
-  const effectiveLocation = String(service.serverLocation || "").trim();
+  const serviceLocation = String(service.serverLocation || "").trim();
+  // "Auto" means any location.
+  const effectiveLocation = serviceLocation.toLowerCase() === "auto" ? "" : serviceLocation;
   const groupOptions = useMemo(() => {
     const groups = new Set<string>();
     (baseEligibleServers || [])
@@ -210,8 +212,9 @@ export function ServiceModuleActionsCard({
   const [retryProvision, { isLoading: retrying }] = useAdminRetryProvisionMutation();
 
   const isBusy = suspending || unsuspending || terminating || changingPackage || changingPassword || retrying || revealingPassword;
-  const isHostingOrVps = service.productType === "hosting" || service.productType === "vps";
-  const changePasswordDisabled = !isHostingOrVps;
+  // A VPS is created from its order and product, so it has no cPanel account fields.
+  const isVps = service.productType === "vps";
+  const changePasswordDisabled = service.productType !== "hosting";
   const hasAnySavedModuleData = Boolean(
     service.moduleContext?.accountUsername ||
     service.moduleContext?.serverId ||
@@ -292,7 +295,7 @@ export function ServiceModuleActionsCard({
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="space-y-3">
+        {!isVps && <div className="space-y-3">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
               Core Configuration
@@ -425,7 +428,7 @@ export function ServiceModuleActionsCard({
               </Select>
             </div>
           </div>
-        </div>
+        </div>}
 
         <div className="pt-2 border-t space-y-3">
           <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
@@ -469,7 +472,7 @@ export function ServiceModuleActionsCard({
               title={!canRetryProvision ? "You do not have permission: services:retry_provision" : undefined}
               onClick={() =>
                 run(() =>
-                  retryProvision({
+                  retryProvision(isVps ? actionArg : {
                     serviceId: service.id,
                     clientId,
                     username: moduleUsername.trim(),
@@ -487,6 +490,7 @@ export function ServiceModuleActionsCard({
               {retrying ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
               Create
             </Button>
+            {!isVps && <>
             <Button
               variant="outline"
               className="gap-2 justify-start"
@@ -502,8 +506,8 @@ export function ServiceModuleActionsCard({
               className="gap-2 justify-start"
               disabled={isBusy || changePasswordDisabled || !canChangePassword}
               title={
-                !isHostingOrVps
-                  ? "Change password is available for hosting/VPS services"
+                changePasswordDisabled
+                  ? "Change password is available for hosting services"
                   : !canChangePassword
                     ? "You do not have permission: services:change_password"
                     : undefined
@@ -513,9 +517,12 @@ export function ServiceModuleActionsCard({
               {changingPassword ? <Loader2 className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />}
               Change Password
             </Button>
+            </>}
           </div>
           <p className="text-[11px] text-muted-foreground">
-            Password change uses the exact current value from the Password field above.
+            {isVps
+              ? "Create builds the VPS from the product and operating system on the order. If it was already created, it is linked instead of built again."
+              : "Password change uses the exact current value from the Password field above."}
           </p>
         </div>
         <div className="flex items-start gap-2 rounded-md border bg-muted/30 px-3 py-2">

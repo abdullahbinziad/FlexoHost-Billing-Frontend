@@ -88,6 +88,8 @@ export interface CheckoutFormData {
   domainAction: DomainAction;
   selectedDomain?: DomainSearchResult;
   serverLocation: ServerLocation;
+  /** Operating system of a VPS */
+  osTemplate?: string;
   selectedAddons: Addon[];
   billingContact: BillingContact;
   useDefaultRegistrant: boolean;
@@ -154,6 +156,7 @@ export interface CreateOrderPayload {
 
   // ── Server (required for service checkout) ──
   serverLocation?: string; // ID of the location
+  osTemplate?: string; // VPS only
 
   // ── Payment ──
   paymentMethod: string; // ID of the payment method

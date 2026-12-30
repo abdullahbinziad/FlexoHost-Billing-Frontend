@@ -21,7 +21,8 @@ interface OrderSummaryCardProps {
   appliedPromoCode?: string;
   appliedDiscountLabel?: string;
   discountLineLabel?: string;
-  hasDomain?: boolean;
+  /** A domain is required and not chosen yet */
+  needsDomain?: boolean;
 }
 
 export function OrderSummaryCard({
@@ -37,7 +38,7 @@ export function OrderSummaryCard({
   appliedPromoCode,
   appliedDiscountLabel = "Promo Code Applied",
   discountLineLabel = "Discount",
-  hasDomain = false,
+  needsDomain = false,
 }: OrderSummaryCardProps) {
   const formatCurrency = useFormatCurrency();
   const [promoCode, setPromoCode] = useState("");
@@ -211,7 +212,7 @@ export function OrderSummaryCard({
               {formatCurrency(summary.subtotal)}
             </span>
           </div>
-          {summary.discount && summary.discount > 0 && (
+          {!!summary.discount && summary.discount > 0 && (
             <div className="flex justify-between text-sm">
               <span className="text-gray-600 dark:text-gray-400">{discountLineLabel}</span>
               <span className="text-primary font-medium">
@@ -219,7 +220,7 @@ export function OrderSummaryCard({
               </span>
             </div>
           )}
-          {summary.tax && summary.tax > 0 && (
+          {!!summary.tax && summary.tax > 0 && (
             <div className="flex justify-between text-sm">
               <span className="text-gray-600 dark:text-gray-400">Tax</span>
               <span className="text-gray-900 dark:text-gray-100 font-medium">
@@ -260,14 +261,14 @@ export function OrderSummaryCard({
           </label>
 
           {/* Checkout Button */}
-          {!hasDomain && (
+          {needsDomain && (
             <p className="text-xs text-amber-600 dark:text-amber-400 mb-2">
               ⚠ Please configure a domain name to proceed.
             </p>
           )}
           <Button
             onClick={onCheckout}
-            disabled={!agreeToTerms || !hasDomain || checkoutLoading}
+            disabled={!agreeToTerms || needsDomain || checkoutLoading}
             className="w-full py-4 bg-primary hover:bg-primary/90 text-primary-foreground disabled:opacity-50 disabled:cursor-not-allowed"
             size="lg"
           >

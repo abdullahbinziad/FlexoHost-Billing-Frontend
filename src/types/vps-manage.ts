@@ -1,38 +1,20 @@
-import type { HostingService } from "./hosting";
+import type { HostingServiceDetails } from "./hosting-manage";
 
-export interface VPSServiceDetails extends HostingService {
-    ipAddress: string;
-    hostname: string;
-    os: string;
-    osVersion: string;
-    rootPassword?: string; // Optional, usually hidden or fetched on demand
-    specs: {
-        cpu: string; // e.g., "2 vCPU"
-        ram: string; // e.g., "4 GB"
-        storage: string; // e.g., "80 GB NVMe"
-        bandwidth: string; // e.g., "4 TB"
-    };
-    usage: {
-        cpuUsage: number; // Percentage 0-100
-        ram: {
-            used: number; // in MB
-            total: number; // in MB
-        };
-        disk: {
-            used: number; // in GB
-            total: number; // in GB
-        };
-        bandwidth: {
-            used: number; // in GB
-            total: number; // in GB
-        };
-    };
-    billing: {
-        firstPaymentAmount: number;
-        recurringAmount: number;
-        billingCycle: string;
-        paymentMethod: string;
-        registrationDate: string;
-        nextDueDate: string;
-    };
+export type VpsPowerState = "running" | "stopped" | "unknown";
+export type VpsPowerAction = "start" | "stop" | "restart" | "poweroff";
+
+export interface VpsInfo {
+    hostname?: string;
+    ipAddresses: string[];
+    osImage: string;
+    cpuCores: number;
+    ramMb: number;
+    diskGb: number;
+    /** False for a VPS that staff set up by hand. It cannot be controlled from here. */
+    isLinked: boolean;
+}
+
+export interface VPSServiceDetails extends HostingServiceDetails {
+    /** Missing until the VPS has been created */
+    vps?: VpsInfo;
 }

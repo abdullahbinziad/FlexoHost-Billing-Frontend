@@ -14,7 +14,16 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Package } from "lucide-react";
 import type { ProductType } from "@/types/admin";
-import { SERVER_GROUP_OPTIONS } from "@/types/admin";
+import { MODULES_BY_PRODUCT_TYPE } from "@/constants/serverModules";
+import { MODULE_TYPE } from "@/constants/status";
+import { useServerGroupNames } from "@/hooks/useServerOptions";
+
+const PRODUCT_TYPE_LABELS: Record<ProductType, string> = {
+    hosting: "Hosting",
+    vps: "VPS",
+    domain: "Domain",
+    ssl: "SSL",
+};
 
 interface ProductDetailsProps {
     formData: {
@@ -29,6 +38,16 @@ interface ProductDetailsProps {
 }
 
 export function ProductDetails({ formData, handleChange, setFormData }: ProductDetailsProps) {
+    const groupNames = useServerGroupNames([formData.group]);
+
+    const handleTypeChange = (type: ProductType) =>
+        setFormData((prev) => ({
+            ...prev,
+            type,
+            moduleName: MODULES_BY_PRODUCT_TYPE[type]?.[0] ?? MODULE_TYPE.NONE,
+            whmPackageName: "",
+        }));
+
     return (
         <Card>
             <CardHeader className="pb-3">
@@ -58,6 +77,20 @@ export function ProductDetails({ formData, handleChange, setFormData }: ProductD
                     </div>
 
                     <div className="space-y-2">
+                        <Label className="text-sm font-medium">Product Type *</Label>
+                        <Select value={formData.type} onValueChange={handleTypeChange}>
+                            <SelectTrigger className="h-10">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {Object.entries(PRODUCT_TYPE_LABELS).map(([type, label]) => (
+                                    <SelectItem key={type} value={type}>{label}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+
+                    <div className="space-y-2">
                         <Label className="text-sm font-medium">Product Category *</Label>
                         <Select
                             value={formData.group}
@@ -67,7 +100,7 @@ export function ProductDetails({ formData, handleChange, setFormData }: ProductD
                                 <SelectValue placeholder="Select a Category" />
                             </SelectTrigger>
                             <SelectContent>
-                                {SERVER_GROUP_OPTIONS.map((category) => (
+                                {groupNames.map((category) => (
                                     <SelectItem key={category} value={category}>
                                         {category}
                                     </SelectItem>

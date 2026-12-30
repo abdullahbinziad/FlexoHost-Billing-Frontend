@@ -9,6 +9,7 @@ import { useValidateCouponMutation } from "@/store/api/promotionApi";
 import { BillingCycleSelector } from "./BillingCycleSelector";
 import { DomainConfiguration } from "./DomainConfiguration";
 import { ServerLocationSelector } from "./ServerLocationSelector";
+import { OsTemplateSelector } from "./OsTemplateSelector";
 
 import { BillingDetailsForm } from "./BillingDetailsForm";
 import { OrderSummaryCard } from "./OrderSummaryCard";
@@ -26,6 +27,8 @@ interface CheckoutPageProps {
   basePrice: number;
   billingCycleOptions: BillingCycleOption[];
   serverLocations: ServerLocation[];
+  /** Operating systems offered for a VPS */
+  osTemplates: string[];
   availableAddons: Addon[];
   billingContacts: BillingContact[];
   paymentMethods: PaymentMethod[];
@@ -36,6 +39,7 @@ export function CheckoutPage({
   basePrice,
   billingCycleOptions: initialBillingCycleOptions,
   serverLocations,
+  osTemplates,
   availableAddons,
   billingContacts,
   paymentMethods,
@@ -104,6 +108,7 @@ export function CheckoutPage({
     setDomainAction,
     setSelectedDomain,
     setServerLocation,
+    setOsTemplate,
     toggleAddon,
     setBillingContact,
     setUseDefaultRegistrant,
@@ -120,7 +125,10 @@ export function CheckoutPage({
 
   const [validateCoupon] = useValidateCouponMutation();
   const promoCartValidateSeq = useRef(0);
-  const selectedServerLocation = formData.serverLocation || serverLocations[0];
+  // The saved choice may come from another product, on a location this one does not offer.
+  const selectedServerLocation =
+    serverLocations.find((location) => location.id === formData.serverLocation?.id) ?? serverLocations[0];
+  const isVps = product?.type === "vps";
   const normalizedReferral = referral?.trim().toUpperCase();
   const isReferralDiscountApplied =
     Boolean(normalizedReferral) &&
@@ -323,8 +331,8 @@ export function CheckoutPage({
       setBillingCycle(next as any);
     }
 
-    if (!formData.serverLocation && serverLocations.length > 0) {
-      setServerLocation(serverLocations[0]);
+    if (selectedServerLocation && selectedServerLocation.id !== formData.serverLocation?.id) {
+      setServerLocation(selectedServerLocation);
     }
     const hasValidBillingContact =
       Boolean(formData.billingContact?.id) &&
@@ -338,13 +346,19 @@ export function CheckoutPage({
     formData.serverLocation,
     formData.billingContact,
     billingCycleOptions,
-    serverLocations,
+    selectedServerLocation,
     billingContacts,
     initialBillingCycle,
     setBillingCycle,
     setServerLocation,
     setBillingContact,
   ]);
+
+  useEffect(() => {
+    if (!formData.osTemplate || !osTemplates.includes(formData.osTemplate)) {
+      setOsTemplate(osTemplates[0]);
+    }
+  }, [formData.osTemplate, osTemplates, setOsTemplate]);
 
   // If the applied coupon only allows certain cycles, move off an ineligible selection.
   useEffect(() => {
@@ -407,6 +421,11 @@ export function CheckoutPage({
 
             {/* Domain Configuration */}
             <div className="bg-white dark:bg-gray-900 p-4 sm:p-6 rounded-lg border border-gray-200 dark:border-gray-800 min-w-0">
+              {isVps && (
+                <p className="mb-4 text-sm text-gray-600 dark:text-gray-400">
+                  A domain is optional for a VPS. Skip this step if you do not need one.
+                </p>
+              )}
               <DomainConfiguration
                 selectedAction={formData.domainAction || "register"}
                 selectedDomain={formData.selectedDomain}
@@ -430,6 +449,15 @@ export function CheckoutPage({
               </div>
             )}
 
+            {osTemplates.length > 0 && (
+              <div className="bg-white dark:bg-gray-900 p-4 sm:p-6 rounded-lg border border-gray-200 dark:border-gray-800">
+                <OsTemplateSelector
+                  options={osTemplates}
+                  selected={formData.osTemplate ?? osTemplates[0]}
+                  onSelect={setOsTemplate}
+                />
+              </div>
+            )}
 
             {/* Billing Details */}
             <div className="bg-white dark:bg-gray-900 p-4 sm:p-6 rounded-lg border border-gray-200 dark:border-gray-800">
@@ -461,7 +489,7 @@ export function CheckoutPage({
               onAgreeToTermsChange={setAgreeToTerms}
               onCheckout={handleCheckout}
               checkoutLoading={isLoading}
-              hasDomain={!!formData.selectedDomain}
+              needsDomain={!isVps && !formData.selectedDomain}
               onPromoCodeApply={async (code: string) => {
                 const subtotal = orderSummary?.subtotal ?? 0;
                 if (subtotal <= 0) {

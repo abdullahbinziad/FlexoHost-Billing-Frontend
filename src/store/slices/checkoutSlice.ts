@@ -71,6 +71,9 @@ const checkoutSlice = createSlice({
     setServerLocation: (state, action: PayloadAction<ServerLocation>) => {
       state.formData.serverLocation = action.payload;
     },
+    setOsTemplate: (state, action: PayloadAction<string | undefined>) => {
+      state.formData.osTemplate = action.payload;
+    },
     toggleAddon: (state, action: PayloadAction<Addon>) => {
       const addons = state.formData.selectedAddons || [];
       const index = addons.findIndex((a) => a.id === action.payload.id);
@@ -180,6 +183,7 @@ export const {
   setDomainAction,
   setSelectedDomain,
   setServerLocation,
+  setOsTemplate,
   toggleAddon,
   setBillingContact,
   setUseDefaultRegistrant,

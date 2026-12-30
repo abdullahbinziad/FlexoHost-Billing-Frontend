@@ -23,7 +23,7 @@ export default function VPSManage() {
       );
     }
 
-    if (!service || isError) {
+    if (!activeClientId || !service || isError) {
         return (
             <div className="flex items-center justify-center min-h-[400px]">
                 <div className="text-center">
@@ -38,5 +38,5 @@ export default function VPSManage() {
         );
     }
 
-    return <VPSManagePage service={service as any} />;
+    return <VPSManagePage clientId={activeClientId} service={service} />;
 }
