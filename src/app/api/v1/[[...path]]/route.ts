@@ -42,7 +42,8 @@ function toProxiedResponse(backend: Response): NextResponse {
 }
 
 function getBackendApiV1Base(): string | null {
-  const raw = process.env.NEXT_PUBLIC_BACKEND_URL;
+  // A private address keeps the customer's IP in X-Forwarded-For; a public one adds another proxy hop.
+  const raw = process.env.BACKEND_INTERNAL_URL || process.env.NEXT_PUBLIC_BACKEND_URL;
   if (!raw) return null;
   try {
     const origin = new URL(raw).origin;

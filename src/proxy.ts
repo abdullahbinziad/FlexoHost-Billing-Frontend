@@ -18,6 +18,8 @@ export async function proxy(request: NextRequest) {
     "/register",
     "/forgot-password",
     "/reset-password",
+    "/verify-email",
+    "/payment/fail",
     "/checkout",
     "/status",
   ];
@@ -50,7 +52,10 @@ export async function proxy(request: NextRequest) {
   // Validate JWT token (Production mode only)
   try {
     // MUST inline process.env here! Next.js Edge breaks if imported via API_CONFIG!
-    const secretKey = process.env.JWT_SECRET || 'dev-secret-key-change-in-production';
+    const secretKey =
+      process.env.JWT_SECRET ||
+      (process.env.NODE_ENV === "production" ? "" : "dev-secret-key-change-in-production");
+    if (!secretKey) throw new Error("JWT_SECRET is not set");
     const secret = new TextEncoder().encode(secretKey);
 
     // Verify the JWT token

@@ -56,6 +56,7 @@ export const API_ENDPOINTS = {
         CHANGE_PASSWORD: '/auth/change-password',
         FORGOT_PASSWORD: '/auth/forgot-password',
         RESET_PASSWORD: '/auth/reset-password',
+        VERIFY_EMAIL: (token: string) => `/auth/verify-email/${encodeURIComponent(token)}`,
         /** Full URL to start Google OAuth (redirects to backend). */
         GOOGLE: `${BACKEND_API_BASE || '/api/v1'}/auth/google`,
     },
