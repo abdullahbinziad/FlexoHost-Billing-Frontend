@@ -5,13 +5,16 @@ import { Button } from "@/components/ui/button";
 import { Download, Printer, ChevronDown, Loader2 } from "lucide-react";
 import { useFormatCurrency } from "@/hooks/useFormatCurrency";
 import { cn } from "@/lib/utils";
-import { PAYMENT_METHODS } from "./invoice.constants";
+import { isPayableStatus, PAYMENT_METHODS } from "./invoice.constants";
 import type { Invoice } from "@/types/invoice";
-import { INVOICE_STATUS } from "@/constants/status";
 
 interface InvoiceActionsProps {
   invoice: Invoice;
   onPayNow: (gateway: string) => Promise<void>;
+  /** Account credit in the currency of this invoice */
+  availableCredit: number;
+  onPayWithCredit: () => Promise<void>;
+  isPayingWithCredit: boolean;
   onDownloadPDF: () => Promise<void>;
   onPrint: () => void;
   isGeneratingPDF: boolean;
@@ -21,6 +24,9 @@ interface InvoiceActionsProps {
 export function InvoiceActions({
   invoice,
   onPayNow,
+  availableCredit,
+  onPayWithCredit,
+  isPayingWithCredit,
   onDownloadPDF,
   onPrint,
   isGeneratingPDF,
@@ -60,7 +66,7 @@ export function InvoiceActions({
     </div>
   );
 
-  if (invoice.status === INVOICE_STATUS.UNPAID) {
+  if (isPayableStatus(invoice.status)) {
     return (
       <div className="lg:col-span-1 print:hidden">
         <div className="sticky top-16 z-10 rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900 sm:top-20">
@@ -77,6 +83,22 @@ export function InvoiceActions({
                 {formatCurrency(invoice.balance, invoice.currency)}
               </p>
             </div>
+            {availableCredit > 0 && (
+              <div className="rounded-lg border border-gray-200 p-4 dark:border-gray-700">
+                <p className="text-sm text-gray-600 dark:text-gray-400">
+                  You have {formatCurrency(availableCredit, invoice.currency)} account credit.
+                </p>
+                <Button
+                  variant="outline"
+                  className="mt-3 h-auto min-h-10 w-full whitespace-normal"
+                  onClick={onPayWithCredit}
+                  disabled={isPaying || isPayingWithCredit}
+                >
+                  {isPayingWithCredit && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Use {formatCurrency(Math.min(availableCredit, invoice.balance), invoice.currency)} credit
+                </Button>
+              </div>
+            )}
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Payment Method:
@@ -131,7 +153,7 @@ export function InvoiceActions({
               onClick={handlePayNow}
               className="w-full"
               size="lg"
-              disabled={isPaying}
+              disabled={isPaying || isPayingWithCredit}
             >
               {isPaying ? (
                 <>

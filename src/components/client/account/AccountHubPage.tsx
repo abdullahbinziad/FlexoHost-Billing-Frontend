@@ -27,7 +27,7 @@ const LINKS: Array<{
   {
     href: "/billing",
     title: "Billing",
-    description: "Invoices, payment methods, and billing history.",
+    description: "Invoices to pay, account credit, and payments.",
     icon: CreditCard,
   },
   {

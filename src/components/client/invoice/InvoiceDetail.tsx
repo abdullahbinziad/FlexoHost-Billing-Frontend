@@ -2,15 +2,18 @@
 
 import { useRef, useEffect } from "react";
 import { useTheme } from "@/contexts/ThemeContext";
+import { useActiveClient } from "@/hooks/useActiveClient";
+import { useGetWalletQuery, usePayFromWalletMutation } from "@/store/api/billingApi";
 import { usePayInvoiceMutation } from "@/store/api/invoiceApi";
 import { toast } from "sonner";
 import { useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
 import type { Invoice } from "@/types/invoice";
-import { INVOICE_STATUS, PAYMENT_REDIRECT_STATUS } from "@/constants/status";
+import { PAYMENT_REDIRECT_STATUS } from "@/constants/status";
 import { InvoiceHeader } from "./InvoiceHeader";
 import { InvoiceBody } from "./InvoiceBody";
 import { InvoiceActions } from "./InvoiceActions";
+import { isPayableStatus } from "./invoice.constants";
 import { useInvoicePdf } from "./useInvoicePdf";
 
 interface InvoiceDetailProps {
@@ -21,6 +24,13 @@ export function InvoiceDetail({ invoice }: InvoiceDetailProps) {
   const { theme } = useTheme();
   const invoiceRef = useRef<HTMLDivElement>(null);
   const [payInvoice, { isLoading: isPaying }] = usePayInvoiceMutation();
+  const { activeClientId } = useActiveClient();
+  const { data: wallet } = useGetWalletQuery(
+    { clientId: activeClientId ?? "" },
+    { skip: !activeClientId || !isPayableStatus(invoice.status) }
+  );
+  const [payFromWallet, { isLoading: isPayingWithCredit }] = usePayFromWalletMutation();
+  const availableCredit = wallet?.balances.find((entry) => entry.currency === invoice.currency)?.balance ?? 0;
   const searchParams = useSearchParams();
   const toastShown = useRef(false);
 
@@ -34,7 +44,11 @@ export function InvoiceDetail({ invoice }: InvoiceDetailProps) {
     const status = searchParams.get("payment");
     if (status === PAYMENT_REDIRECT_STATUS.SUCCESS) {
       toastShown.current = true;
-      toast.success("Payment completed successfully!");
+      toast.success(
+        searchParams.get("credited") === "1"
+          ? "Payment received. The extra amount was added to your account credit."
+          : "Payment completed successfully!"
+      );
       window.history.replaceState(null, "", window.location.pathname);
     } else if (status === PAYMENT_REDIRECT_STATUS.FAILED) {
       toastShown.current = true;
@@ -65,6 +79,20 @@ export function InvoiceDetail({ invoice }: InvoiceDetailProps) {
     } catch (error: unknown) {
       const err = error as { data?: { message?: string } };
       toast.error(err?.data?.message ?? "Failed to initiate payment");
+    }
+  };
+
+  const handlePayWithCredit = async () => {
+    try {
+      const result = await payFromWallet({ invoiceId: invoice.id }).unwrap();
+      toast.success(
+        result.balanceDue > 0
+          ? "Credit used. Please pay the rest to finish this invoice."
+          : "Invoice paid with your account credit."
+      );
+    } catch (error: unknown) {
+      const err = error as { data?: { message?: string } };
+      toast.error(err?.data?.message ?? "Could not use the account credit");
     }
   };
 
@@ -102,6 +130,9 @@ export function InvoiceDetail({ invoice }: InvoiceDetailProps) {
         <InvoiceActions
           invoice={invoice}
           onPayNow={handlePayNow}
+          availableCredit={availableCredit}
+          onPayWithCredit={handlePayWithCredit}
+          isPayingWithCredit={isPayingWithCredit}
           onDownloadPDF={generatePDF}
           onPrint={handlePrint}
           isGeneratingPDF={isGeneratingPDF}
@@ -111,7 +142,7 @@ export function InvoiceDetail({ invoice }: InvoiceDetailProps) {
         <div
           className={cn(
             "lg:col-span-2",
-            invoice.status === INVOICE_STATUS.UNPAID ? "" : "lg:col-span-3"
+            isPayableStatus(invoice.status) ? "" : "lg:col-span-3"
           )}
         >
           <div

@@ -10,7 +10,8 @@ import { API_CONFIG } from "./config/api";
  * Production-ready with JWT verification
  */
 export async function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
+  const returnPath = `${pathname}${search}`;
 
   // Public routes that don't require authentication
   const publicRoutes = [
@@ -45,7 +46,7 @@ export async function proxy(request: NextRequest) {
   if (!token) {
     const loginUrl = new URL("/login", request.url);
     // Add the original URL as a redirect parameter
-    loginUrl.searchParams.set("redirect", pathname);
+    loginUrl.searchParams.set("redirect", returnPath);
     return NextResponse.redirect(loginUrl);
   }
 
@@ -65,7 +66,7 @@ export async function proxy(request: NextRequest) {
     if (payload.exp && payload.exp < Date.now() / 1000) {
       // Token expired, redirect to login
       const loginUrl = new URL("/login", request.url);
-      loginUrl.searchParams.set("redirect", pathname);
+      loginUrl.searchParams.set("redirect", returnPath);
       loginUrl.searchParams.set("error", "session_expired");
       return NextResponse.redirect(loginUrl);
     }
@@ -107,7 +108,7 @@ export async function proxy(request: NextRequest) {
 
     // Token is invalid or expired, redirect to login and clear the bad cookie
     const loginUrl = new URL("/login", request.url);
-    loginUrl.searchParams.set("redirect", pathname);
+    loginUrl.searchParams.set("redirect", returnPath);
     loginUrl.searchParams.set("error", isExpired ? "session_expired" : "invalid_token");
     const response = NextResponse.redirect(loginUrl);
     response.cookies.set("auth_token", "", { maxAge: 0, path: "/" });

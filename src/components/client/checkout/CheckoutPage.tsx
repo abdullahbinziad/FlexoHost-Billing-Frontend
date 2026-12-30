@@ -94,7 +94,8 @@ export function CheckoutPage({
           id: cycle as any,
           label: (cycle as string).charAt(0).toUpperCase() + (cycle as string).slice(1).replace(/([A-Z])/g, ' $1'),
           price: pricing.price,
-          pricePerMonth: Math.round(pricing.price / months),
+          pricePerMonth: Math.round((pricing.price / months) * 100) / 100,
+          setupFee: Number(pricing.setupFee) || 0,
         };
       });
   }, [product, selectedCurrency.code, initialBillingCycleOptions]);
@@ -121,7 +122,7 @@ export function CheckoutPage({
     setReferral,
     setNewAccountInfo,
     handleCheckout,
-  } = useCheckoutRedux(billingCycleOptions, productName);
+  } = useCheckoutRedux(billingCycleOptions, { productName, freeDomain: product?.freeDomain });
 
   const [validateCoupon] = useValidateCouponMutation();
   const promoCartValidateSeq = useRef(0);

@@ -10,6 +10,7 @@ export interface BillingCycleOption {
   label: string;
   price: number;
   pricePerMonth: number;
+  setupFee?: number;
   originalPrice?: number;
   discount?: number;
   discountPercentage?: number;
@@ -72,7 +73,7 @@ export interface PaymentMethod {
 export interface OrderItem {
   id: string;
   name: string;
-  type: "hosting" | "domain" | "addon";
+  type: "hosting" | "setup" | "domain" | "addon";
   billingCycle?: BillingCycle;
   price: number;
   quantity: number;

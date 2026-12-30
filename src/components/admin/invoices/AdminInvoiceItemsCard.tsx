@@ -11,17 +11,15 @@ import {
     TableRow,
 } from "@/components/ui/table";
 import { useFormatCurrency } from "@/hooks/useFormatCurrency";
-import { Plus, Trash2, X } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import type { InvoiceItemPayload } from "@/store/api/invoiceApi";
 
 interface AdminInvoiceItemsCardProps {
     items: InvoiceItemPayload[];
     currency: string;
+    /** Already paid. Changes only through a payment. */
     credit: number;
     onItemsChange: (items: InvoiceItemPayload[]) => void;
-    onCreditChange?: (credit: number) => void;
-    /** Client's available credit balance (for "Add Credit" - placeholder 0 if not from API) */
-    availableCredit?: number;
 }
 
 export function AdminInvoiceItemsCard({
@@ -29,8 +27,6 @@ export function AdminInvoiceItemsCard({
     currency,
     credit,
     onItemsChange,
-    onCreditChange,
-    availableCredit = 0,
 }: AdminInvoiceItemsCardProps) {
     const formatCurrency = useFormatCurrency();
     const subTotal = items.reduce((sum, i) => sum + (Number(i.amount) || 0), 0);
@@ -134,58 +130,9 @@ export function AdminInvoiceItemsCard({
                         <span>{formatCurrency(subTotal, currency)}</span>
                     </div>
 
-                    {/* Add Credit to Invoice */}
-                    {onCreditChange ? (
-                        <div className="space-y-1.5 pt-2 border-t">
-                            <div className="flex justify-between items-center gap-2">
-                                <span className="text-sm text-muted-foreground">
-                                    Add Credit to Invoice
-                                </span>
-                                <Input
-                                    type="number"
-                                    min={0}
-                                    step={0.01}
-                                    value={credit}
-                                    onChange={(e) => onCreditChange(Number(e.target.value) || 0)}
-                                    className="h-8 w-24 text-right"
-                                />
-                            </div>
-                            <p className="text-xs text-muted-foreground">
-                                {formatCurrency(availableCredit, currency)} Available
-                            </p>
-                        </div>
-                    ) : null}
-
-                    {/* Remove Credit from Invoice */}
-                    {onCreditChange ? (
-                        <div className="space-y-1.5">
-                            <div className="flex justify-between items-center gap-2">
-                                <span className="text-sm text-muted-foreground">
-                                    Remove Credit from Invoice
-                                </span>
-                                <span className="text-sm font-medium tabular-nums">
-                                    {credit.toFixed(2)}
-                                </span>
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-8 gap-1 text-muted-foreground hover:text-destructive shrink-0"
-                                    onClick={() => onCreditChange(0)}
-                                    disabled={credit <= 0}
-                                >
-                                    <X className="h-3.5 w-3.5" />
-                                    Remove
-                                </Button>
-                            </div>
-                            <p className="text-xs text-muted-foreground">
-                                {formatCurrency(credit, currency)} Applied
-                            </p>
-                        </div>
-                    ) : null}
-
-                    {!onCreditChange && credit > 0 && (
+                    {credit > 0 && (
                         <div className="flex justify-between text-sm pt-2 border-t">
-                            <span className="text-muted-foreground">Credit</span>
+                            <span className="text-muted-foreground">Paid or credited</span>
                             <span>{formatCurrency(credit, currency)}</span>
                         </div>
                     )}

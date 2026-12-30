@@ -50,9 +50,12 @@ import type {
 } from "@/types/checkout";
 import { useCreateOrderMutation } from "@/store/api/checkoutApi";
 import { useGetTldsQuery } from "@/store/api/tldApi";
+import type { Product } from "@/types/admin/product";
+import { isFreeDomain } from "@/utils/freeDomain";
 
 interface UseCheckoutReduxOptions {
   productName?: string;
+  freeDomain?: Product["freeDomain"];
   checkoutMode?: CheckoutMode;
 }
 
@@ -90,6 +93,7 @@ export function useCheckoutRedux(
   billingCycleOptions: Array<{
     id: BillingCycle;
     price: number;
+    setupFee?: number;
   }>,
   options: string | UseCheckoutReduxOptions = "Hosting Product"
 ) {
@@ -103,6 +107,7 @@ export function useCheckoutRedux(
   const resolvedOptions =
     typeof options === "string" ? { productName: options } : options;
   const productName = resolvedOptions.productName ?? "Hosting Product";
+  const freeDomain = resolvedOptions.freeDomain;
   const checkoutMode = resolvedOptions.checkoutMode ?? checkout.mode ?? "service";
   const isDomainOnly = checkoutMode === "domain";
   const isDomainOptional = !isDomainOnly && checkout.productType === "vps";
@@ -124,6 +129,9 @@ export function useCheckoutRedux(
         price: selectedCycle.price,
         quantity: 1,
       });
+      if (selectedCycle.setupFee) {
+        items.push({ id: "setup-1", name: "Setup fee", type: "setup", price: selectedCycle.setupFee, quantity: 1 });
+      }
     }
 
     // Add domain if selected
@@ -148,6 +156,14 @@ export function useCheckoutRedux(
             }
           }
         }
+      }
+
+      if (
+        !isDomainOnly &&
+        checkout.formData.domainAction !== "use-owned" &&
+        isFreeDomain(freeDomain, checkout.formData.billingCycle, selectedDomain.tld, selectedDomain.period)
+      ) {
+        computedPrice = 0;
       }
 
       items.push({
@@ -185,7 +201,7 @@ export function useCheckoutRedux(
       total,
       currency: selectedCurrency.code,
     };
-  }, [checkout.formData, billingCycleOptions, isDomainOnly, productName, selectedCurrency.code, tldsData]);
+  }, [checkout.formData, billingCycleOptions, isDomainOnly, productName, freeDomain, selectedCurrency.code, tldsData]);
 
   // Update order summary in Redux when it changes
   useEffect(() => {

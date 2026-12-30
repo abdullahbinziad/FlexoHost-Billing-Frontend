@@ -11,8 +11,10 @@ import { EppCodeModal } from "./EppCodeModal";
 interface QuickActionsCardProps {
   domain: DomainDetails;
   domainName: string;
-  onAutoRenewalChange?: (enabled: boolean) => void;
-  onLockChange?: (locked: boolean) => void;
+  /** Resolves to false when the change was not saved */
+  onAutoRenewalChange: (enabled: boolean) => Promise<boolean>;
+  /** Resolves to false when the change was not saved */
+  onLockChange: (locked: boolean) => Promise<boolean>;
   onNameserversChange?: (nameservers: string[]) => void;
 }
 
@@ -30,14 +32,14 @@ export function QuickActionsCard({
   const [eppCode, setEppCode] = useState<string | null>(null);
   const [getEppCode, { isLoading: isLoadingEpp }] = useLazyGetEppCodeQuery();
 
-  const handleAutoRenewalToggle = (enabled: boolean) => {
+  const handleAutoRenewalToggle = async (enabled: boolean) => {
     setAutoRenewal(enabled);
-    onAutoRenewalChange?.(enabled);
+    if (!(await onAutoRenewalChange(enabled))) setAutoRenewal(!enabled);
   };
 
-  const handleLockToggle = (locked: boolean) => {
+  const handleLockToggle = async (locked: boolean) => {
     setIsLocked(locked);
-    onLockChange?.(locked);
+    if (!(await onLockChange(locked))) setIsLocked(!locked);
   };
 
   const handleGetEppCode = async () => {

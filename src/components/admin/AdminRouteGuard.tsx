@@ -26,7 +26,7 @@ export function AdminRouteGuard({ children }: AdminRouteGuardProps) {
 
         // If not authenticated, redirect to login with current path
         if (!isAuthenticated || !user) {
-            router.push(`/auth/login?redirect=${encodeURIComponent(pathname)}&message=login_required`);
+            router.push(`/login?redirect=${encodeURIComponent(pathname)}&message=login_required`);
             return;
         }
 
@@ -37,7 +37,7 @@ export function AdminRouteGuard({ children }: AdminRouteGuardProps) {
 
         if (!hasAdminAccess) {
             // Redirect unauthorized users to login with access denied message
-            router.push(`/auth/login?redirect=${encodeURIComponent(pathname)}&message=access_denied`);
+            router.push(`/login?redirect=${encodeURIComponent(pathname)}&message=access_denied`);
             return;
         }
     }, [isAuthenticated, user, isLoading, router, pathname]);

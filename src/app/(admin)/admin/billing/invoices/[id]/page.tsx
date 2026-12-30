@@ -10,6 +10,7 @@ import { AdminInvoiceTabs, type AdminInvoiceTabId } from "@/components/admin/inv
 import { AdminInvoiceSummary } from "@/components/admin/invoices/AdminInvoiceSummary";
 import { AdminInvoiceItemsCard } from "@/components/admin/invoices/AdminInvoiceItemsCard";
 import { AdminInvoiceTransactionsCard } from "@/components/admin/invoices/AdminInvoiceTransactionsCard";
+import { AdminInvoiceCreditTab } from "@/components/admin/invoices/AdminInvoiceCreditTab";
 import { AdminAddPaymentForm } from "@/components/admin/invoices/AdminAddPaymentForm";
 import {
     useGetInvoiceByIdQuery,
@@ -49,7 +50,6 @@ export default function AdminInvoiceDetailPage({
     const [items, setItems] = useState<InvoiceItemPayload[]>([]);
     const [invoiceDate, setInvoiceDate] = useState("");
     const [dueDate, setDueDate] = useState("");
-    const [credit, setCredit] = useState(0);
     const [reminderType, setReminderType] = useState("invoice-payment-reminder");
 
     useEffect(() => {
@@ -73,7 +73,6 @@ export default function AdminInvoiceDetailPage({
             );
             setInvoiceDate(toDateInputValue(invoice.invoiceDate));
             setDueDate(toDateInputValue(invoice.dueDate));
-            setCredit(invoice.credit || 0);
         }
     }, [invoice]);
 
@@ -81,8 +80,8 @@ export default function AdminInvoiceDetailPage({
         try {
             await updateStatus({ id, status }).unwrap();
             toast.success(`Invoice marked as ${status.toLowerCase()}`);
-        } catch {
-            toast.error("Failed to update invoice status");
+        } catch (err: any) {
+            toast.error(err?.data?.message || "Failed to update invoice status");
         }
     };
 
@@ -101,8 +100,8 @@ export default function AdminInvoiceDetailPage({
             toast.success("Invoice deleted");
             setShowDeleteConfirm(false);
             router.push("/admin/billing/invoices");
-        } catch {
-            toast.error("Failed to delete invoice");
+        } catch (err: any) {
+            toast.error(err?.data?.message || "Failed to delete invoice");
         }
     };
 
@@ -129,15 +128,14 @@ export default function AdminInvoiceDetailPage({
         try {
             const payload: Parameters<typeof updateInvoice>[0]["data"] = {
                 items: validItems,
-                credit,
             };
             if (invoiceDate) payload.invoiceDate = invoiceDate;
             if (dueDate) payload.dueDate = dueDate;
 
             await updateInvoice({ id, data: payload }).unwrap();
             toast.success("Invoice updated successfully");
-        } catch {
-            toast.error("Failed to update invoice");
+        } catch (err: any) {
+            toast.error(err?.data?.message || "Failed to update invoice");
         }
     };
 
@@ -162,7 +160,6 @@ export default function AdminInvoiceDetailPage({
             );
             setInvoiceDate(toDateInputValue(invoice.invoiceDate));
             setDueDate(toDateInputValue(invoice.dueDate));
-            setCredit(invoice.credit || 0);
             toast.info("Changes discarded");
         }
     };
@@ -231,10 +228,8 @@ export default function AdminInvoiceDetailPage({
                             <AdminInvoiceItemsCard
                                 items={items}
                                 currency={invoice.currency}
-                                credit={credit}
+                                credit={invoice.credit || 0}
                                 onItemsChange={setItems}
-                                onCreditChange={setCredit}
-                                availableCredit={0}
                             />
                         </main>
                     </div>
@@ -301,7 +296,16 @@ export default function AdminInvoiceDetailPage({
                 )
             )}
 
-            {activeTab !== "summary" && activeTab !== "add-payment" && (
+            {activeTab === "credit" && (
+                <AdminInvoiceCreditTab
+                    invoiceId={id}
+                    clientId={invoice.clientId}
+                    currency={invoice.currency}
+                    balanceDue={invoice.status === INVOICE_STATUS_ADMIN.CANCELLED ? 0 : invoice.balanceDue}
+                />
+            )}
+
+            {!["summary", "add-payment", "credit"].includes(activeTab) && (
                 <div className="rounded-lg border border-dashed p-12 text-center text-muted-foreground">
                     <p className="font-medium capitalize">{activeTab.replace("-", " ")}</p>
                     <p className="text-sm mt-1">Coming soon</p>
@@ -332,7 +336,7 @@ export default function AdminInvoiceDetailPage({
                 open={showDeleteConfirm}
                 onOpenChange={setShowDeleteConfirm}
                 title="Delete invoice?"
-                description="This action cannot be undone. The invoice will be permanently removed."
+                description="The invoice is cancelled and hidden from the lists. Its payment records are kept."
                 confirmLabel="Delete"
                 onConfirm={handleDelete}
                 isLoading={isDeleting}

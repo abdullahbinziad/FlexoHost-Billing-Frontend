@@ -57,11 +57,12 @@ export const adminNavItems: NavItem[] = [
         href: "/admin/billing/invoices",
         icon: CreditCard,
         hasSubmenu: true,
-        requiredPermissions: ["invoices:list", "transactions:list"],
+        requiredPermissions: ["invoices:list", "transactions:list", "dashboard:automation"],
         submenu: [
             { label: "Invoices", href: "/admin/billing/invoices", requiredPermissions: ["invoices:list"] },
             { label: "Transactions", href: "/admin/billing/transactions", requiredPermissions: ["transactions:list"] },
             { label: "Billable Items", href: "/admin/billing/billable-items", requiredPermissions: ["invoices:list"] },
+            { label: "Billing Check", href: "/admin/billing/reconciliation", requiredPermissions: ["dashboard:automation"] },
         ],
     },
   

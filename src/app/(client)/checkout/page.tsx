@@ -3,6 +3,8 @@
 import { useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useDispatch } from "react-redux";
+import { toast } from "sonner";
+import { ProductPicker } from "@/components/client/checkout/ProductPicker";
 import { CheckoutPage } from "@/components/client/checkout/CheckoutPage";
 import { DomainCheckoutPage } from "@/components/client/checkout/DomainCheckoutPage";
 import { useGetStoreProductQuery } from "@/store/api/storeApi";
@@ -70,22 +72,24 @@ export default function Checkout() {
 
   const osTemplates = checkoutData?.osTemplates ?? NO_OS_TEMPLATES;
 
-  // Redirect if no product ID or error
+  // A product that no longer exists: let the customer choose another one
   useEffect(() => {
     if (mode === "domain") {
       return;
     }
-    if (!productId) {
-      router.push("/");
-    } else if (error) {
-      // Optional: Show toast or error before redirecting
+    if (error) {
       devLog("Failed to load product", error);
-      router.push("/");
+      toast.error("This plan is not available. Please choose another one.");
+      router.replace("/checkout");
     }
-  }, [mode, productId, error, router]);
+  }, [mode, error, router]);
 
   if (mode === "domain") {
     return <DomainCheckoutPage referral={referral || undefined} />;
+  }
+
+  if (!productId) {
+    return <ProductPicker type={searchParams.get("type") || undefined} />;
   }
 
   if (isLoading) {
@@ -97,7 +101,7 @@ export default function Checkout() {
   }
 
   // If we are rerouting, return null to avoid flashing content
-  if (!productId || error || !product) {
+  if (error || !product) {
     return null;
   }
 

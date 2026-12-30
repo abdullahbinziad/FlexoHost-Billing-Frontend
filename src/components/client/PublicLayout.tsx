@@ -74,7 +74,7 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
 
                         <div className="mx-1 hidden h-6 w-px bg-gray-200 dark:bg-gray-700 sm:block"></div>
 
-                        <Link href={`/auth/login?redirect=${encodeURIComponent(redirectTarget)}`}>
+                        <Link href={`/login?redirect=${encodeURIComponent(redirectTarget)}`}>
                             <Button variant="ghost" size="sm" className="px-2 sm:px-3">Login</Button>
                         </Link>
                         <Link

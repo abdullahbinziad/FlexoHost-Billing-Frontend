@@ -37,9 +37,6 @@ import { SELECT_SENTINEL } from "@/constants/status";
 
 const FALLBACK_PAYMENT_METHODS = [
     { id: "manual", name: "Manual / Bank Transfer" },
-    { id: "invoice", name: "Invoice" },
-    { id: "stripe", name: "Stripe" },
-    { id: "paypal", name: "PayPal" },
     { id: "sslcommerz", name: "SSLCommerz" },
 ];
 

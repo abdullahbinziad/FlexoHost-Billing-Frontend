@@ -57,8 +57,8 @@ export default function ClientInvoices() {
         </div>
 
         {/* Status Filter */}
-        <div className="flex gap-2">
-          {["", "UNPAID", "PAID", "CANCELLED"].map((status) => (
+        <div className="flex flex-wrap gap-2">
+          {["", "UNPAID", "OVERDUE", "PAID", "CANCELLED"].map((status) => (
             <Button
               key={status}
               variant={statusFilter === status ? "default" : "outline"}

@@ -29,7 +29,7 @@ export function ClientRouteGuard({ children }: ClientRouteGuardProps) {
 
         // If not authenticated, redirect to login with current path
         if (!isAuthenticated || !user) {
-            router.push(`/auth/login?redirect=${encodeURIComponent(pathname)}&message=login_required`);
+            router.push(`/login?redirect=${encodeURIComponent(pathname + window.location.search)}&message=login_required`);
             return;
         }
 

@@ -15,6 +15,8 @@ export interface BillingSettings {
     overdueExtraChargeDays: number;
     overdueExtraChargeAmount: number;
     overdueExtraChargeType: "fixed" | "percent";
+    /** Currency of a fixed late fee. Other currencies are converted. */
+    overdueExtraChargeCurrency: "BDT" | "USD";
     reminderPreDays: number;
     reminderOverdue1Days: number;
     reminderOverdue2Days: number;
@@ -42,6 +44,7 @@ export const DEFAULT_BILLING_SETTINGS: BillingSettings = {
     overdueExtraChargeDays: 0,
     overdueExtraChargeAmount: 0,
     overdueExtraChargeType: "fixed",
+    overdueExtraChargeCurrency: "BDT",
     reminderPreDays: 7,
     reminderOverdue1Days: 3,
     reminderOverdue2Days: 7,

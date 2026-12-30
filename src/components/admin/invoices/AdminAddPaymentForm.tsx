@@ -47,7 +47,7 @@ export function AdminAddPaymentForm({
     const formatCurrency = useFormatCurrency();
     const [date, setDate] = useState(toDateInputValue(new Date()));
     const [amount, setAmount] = useState(balanceDue > 0 ? String(balanceDue) : "");
-    const [paymentMethod, setPaymentMethod] = useState("sslcommerz");
+    const [paymentMethod, setPaymentMethod] = useState("bank_transfer");
     const [transactionFees, setTransactionFees] = useState("0.00");
     const [transactionId, setTransactionId] = useState("");
     const [sendEmail, setSendEmail] = useState(true);

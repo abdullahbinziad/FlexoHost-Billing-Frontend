@@ -17,6 +17,7 @@ export interface ClientServiceApiItem {
   currency: string;
   priceSnapshot: { recurring: number; total: number; currency: string };
   nextDueDate: string;
+  autoRenew?: boolean;
   displayName?: string;
   identifier?: string;
   serverLocation?: string;
@@ -136,6 +137,7 @@ export function mapServiceToHostingService(s: ClientServiceApiItem): HostingServ
     },
     productType: mapProductType(s.type),
     serverLocation: s.serverLocation,
+    autoRenew: s.autoRenew !== false,
     pendingReason,
   };
 }
@@ -241,6 +243,8 @@ export type AutomationTaskKey =
   | "provisioning-worker"
   | "domain-renewals"
   | "domain-sync"
+  | "payment-check"
+  | "reconciliation"
   | "digest-email";
 
 export type AutomationRunStatus = "running" | "success" | "failure";

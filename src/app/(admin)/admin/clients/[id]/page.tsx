@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { FileText, ShoppingCart, Server, MessageSquare, ArrowRight, Globe, HardDrive, Mail } from "lucide-react";
+import { FileText, ShoppingCart, Server, MessageSquare, ArrowRight, Globe, HardDrive, Mail, Wallet } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useGetAllInvoicesQuery } from "@/store/api/invoiceApi";
@@ -12,6 +12,8 @@ import { useGetDomainsByClientQuery } from "@/store/api/domainApi";
 import { useGetClientServicesQuery } from "@/store/api/servicesApi";
 import { useGetTicketsQuery } from "@/store/api/ticketApi";
 import { formatDate } from "@/utils/format";
+import { useGetWalletQuery } from "@/store/api/billingApi";
+import { useFormatCurrency } from "@/hooks/useFormatCurrency";
 import { INVOICE_STATUS_ADMIN } from "@/constants/status";
 
 export default function ClientSummaryPage() {
@@ -37,6 +39,10 @@ export default function ClientSummaryPage() {
     { clientId, limit: 5, page: 1 },
     { skip: !clientId }
   );
+
+  const formatCurrency = useFormatCurrency();
+  const { data: wallet } = useGetWalletQuery({ clientId }, { skip: !clientId });
+  const balances = wallet?.balances.filter((entry) => entry.balance > 0) ?? [];
 
   const orderCount = ordersData?.totalResults ?? 0;
   const invoices = invoicesData?.results ?? [];
@@ -165,6 +171,16 @@ export default function ClientSummaryPage() {
           </CardContent>
         </Card>
       </div>
+
+      {balances.length > 0 && (
+        <div className="flex items-center gap-3 rounded-lg border bg-card px-6 py-4 text-sm">
+          <Wallet className="h-4 w-4 text-muted-foreground" />
+          <span className="text-muted-foreground">Account credit</span>
+          <span className="font-semibold">
+            {balances.map((entry) => formatCurrency(entry.balance, entry.currency)).join(" + ")}
+          </span>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>

@@ -3,7 +3,8 @@
 import { useState, useMemo, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useActiveClient } from "@/hooks/useActiveClient";
-import { useGetDomainsQuery, useUpdateDomainMutation } from "@/store/api/domainApi";
+import { useServiceBilling } from "@/hooks/useServiceBilling";
+import { useGetDomainsQuery } from "@/store/api/domainApi";
 import { DomainPortfolioHeader } from "./DomainPortfolioHeader";
 import { PromotionalBanner } from "@/components/shared/PromotionalBanner";
 import { DomainSearchAndFilter } from "./DomainSearchAndFilter";
@@ -16,7 +17,7 @@ export function DomainPortfolioPage() {
   const router = useRouter();
   const { activeClientId, isProfileLoading } = useActiveClient();
   const { data, isLoading, error } = useGetDomainsQuery(undefined, { skip: !activeClientId });
-  const [updateDomain] = useUpdateDomainMutation();
+  const { renewService, changeAutoRenew } = useServiceBilling();
 
   const [selectedDomains, setSelectedDomains] = useState<Set<string>>(new Set());
   const [page, setPage] = useState(1);
@@ -96,20 +97,13 @@ export function DomainPortfolioPage() {
     setDomainsState((prev) =>
       prev.map((d) => (d.id === domainId ? { ...d, autoRenewal: enabled } : d))
     );
-    try {
-      await updateDomain({ domainId, autoRenewal: enabled }).unwrap();
-    } catch {
+    if (!(await changeAutoRenew(domainId, enabled))) {
       setDomainsState((prev) =>
         prev.map((d) => (d.id === domainId ? { ...d, autoRenewal: !enabled } : d))
       );
     }
   };
 
-  const handleRenew = (domainId: string) => {
-    const domain = domainsState.find((d) => d.id === domainId);
-    if (domain?.name) router.push(`/domains/register?renew=${encodeURIComponent(domain.name)}`);
-    else alert("Domain not found");
-  };
 
   const handleManage = (domain: Domain) => {
     const target = (domain.name || domain.domainName || "").trim();
@@ -172,7 +166,7 @@ export function DomainPortfolioPage() {
         onSelectDomain={handleSelectDomain}
         onSelectAll={handleSelectAll}
         onToggleAutoRenewal={handleToggleAutoRenewal}
-        onRenew={handleRenew}
+        onRenew={renewService}
         onManage={handleManage}
         onSort={(sortBy) =>
           setFilters((prev) => ({

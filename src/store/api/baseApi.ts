@@ -128,6 +128,8 @@ export const api = createApi({
     "Role",
     "BillableItem",
     "Currency",
+    "Wallet",
+    "BillingCheck",
   ],
   endpoints: () => ({}),
 });

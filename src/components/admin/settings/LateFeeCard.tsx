@@ -74,6 +74,23 @@ export function LateFeeCard({ form, onChange }: LateFeeCardProps) {
                             </SelectContent>
                         </Select>
                     </div>
+                    {form.overdueExtraChargeType !== "percent" && (
+                        <div className="flex items-center gap-2">
+                            <Label className="text-sm whitespace-nowrap">Currency</Label>
+                            <Select
+                                value={form.overdueExtraChargeCurrency}
+                                onValueChange={(v) => onChange("overdueExtraChargeCurrency", v)}
+                            >
+                                <SelectTrigger disabled={!isEnabled} className="h-9 w-[6rem]">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="BDT">BDT</SelectItem>
+                                    <SelectItem value="USD">USD</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    )}
                 </div>
             </CardContent>
         </Card>

@@ -241,6 +241,7 @@ function mapDomainFromApi(item: {
   expiresAt?: string | Date;
   nameservers?: string[];
   registrarLock?: boolean;
+  autoRenew?: boolean;
   hasEppCode?: boolean;
   details?: { domainName?: string; registrar?: string; registeredAt?: string; transferStatus?: string };
 }): Domain {
@@ -256,7 +257,7 @@ function mapDomainFromApi(item: {
     serviceNumber: item.serviceNumber,
     status: ["active", "expired", "pending", "suspended"].includes(status) ? status : "active",
     expirationDate: expiresAt,
-    autoRenewal: true,
+    autoRenewal: item.autoRenew ?? true,
     registrationDate: item.details?.registeredAt ? (typeof item.details.registeredAt === "string" ? item.details.registeredAt.slice(0, 10) : "") : "",
     registrar: item.registrar ?? item.details?.registrar,
     transferStatus: item.details?.transferStatus,
@@ -483,6 +484,7 @@ export const domainApi = api.injectEndpoints({
         expirationDate: string;
         nameservers: string[];
         locked?: boolean;
+        autoRenew?: boolean;
         registrar?: string;
         lifecycleStatus?: string;
         lifecycleReason?: string;
@@ -503,7 +505,7 @@ export const domainApi = api.injectEndpoints({
       string
     >({
       query: (domainName) => `/domains/${encodeURIComponent(domainName)}`,
-      transformResponse: (response: ApiResponse<{ domain: string; status: string; expirationDate: string; nameservers: string[]; locked?: boolean; billing?: { serviceId?: string; status?: string; registrationDate?: string; nextDueDate?: string; billingCycle?: string; firstPaymentAmount?: number; recurringAmount?: number; currency?: string } }>) =>
+      transformResponse: (response: ApiResponse<{ domain: string; status: string; expirationDate: string; nameservers: string[]; locked?: boolean; autoRenew?: boolean; billing?: { serviceId?: string; status?: string; registrationDate?: string; nextDueDate?: string; billingCycle?: string; firstPaymentAmount?: number; recurringAmount?: number; currency?: string } }>) =>
         response.data ?? { domain: "", status: "", expirationDate: "", nameservers: [] },
       providesTags: (_result, _err, domainName) => [{ type: "Domain", id: domainName }],
     }),

@@ -7,6 +7,7 @@ import { ActiveServicesList } from "./ActiveServicesList";
 import { ServicesRenewingSoonCard } from "./ServicesRenewingSoonCard";
 import { ClientServicesPageFrame } from "./ClientServicesPageFrame";
 import { useClientServicesPage } from "@/hooks/useClientServicesPage";
+import { useServiceBilling } from "@/hooks/useServiceBilling";
 import type { ServicesRenewingSoon } from "@/types/hosting";
 import { SERVICE_STATUS, normalizeServiceStatus } from "@/constants/serviceStatus";
 
@@ -14,10 +15,12 @@ const RENEWING_SOON_DAYS = 30;
 
 export function HostingPage() {
   const router = useRouter();
-  const { clientId, services, isLoading, isProfileLoading, noClient } = useClientServicesPage({
+  const { services, isLoading, isProfileLoading, noClient } = useClientServicesPage({
     type: "HOSTING",
     limit: 100,
   });
+
+  const { renewService, renewingServiceId } = useServiceBilling();
 
   const renewingSoon: ServicesRenewingSoon = useMemo(() => {
     const now = new Date();
@@ -31,8 +34,7 @@ export function HostingPage() {
   }, [services]);
 
   const handleManage = (serviceId: string) => router.push(`/hosting/${serviceId}`);
-  const handleOrderNew = () => { window.location.href = "/checkout"; };
-  const handleRenew = () => { if (renewingSoon.count > 0) router.push("/checkout"); };
+  const handleOrderNew = () => { router.push("/checkout?type=hosting"); };
 
   return (
     <ClientServicesPageFrame
@@ -44,7 +46,11 @@ export function HostingPage() {
       <div className="w-full min-w-0 max-w-full space-y-4 sm:space-y-6">
         <OrderNewHostingBanner onOrderClick={handleOrderNew} />
         {renewingSoon.count > 0 && (
-          <ServicesRenewingSoonCard data={renewingSoon} onRenew={handleRenew} />
+          <ServicesRenewingSoonCard
+            data={renewingSoon}
+            onRenew={renewService}
+            renewingServiceId={renewingServiceId}
+          />
         )}
         <ActiveServicesList services={services} onManage={handleManage} />
       </div>

@@ -13,8 +13,14 @@ import { EmailForwardingTab } from "./EmailForwardingTab";
 import { RenewTab } from "./RenewTab";
 import { RegisterNewTab } from "./RegisterNewTab";
 import { TransferTab } from "./TransferTab";
-import { useUpdateNameserversMutation, useRenewDomainMutation } from "@/store/api/domainApi";
+import {
+  useRenewDomainMutation,
+  useUpdateAdminDomainRegistrarLockMutation,
+  useUpdateNameserversMutation,
+} from "@/store/api/domainApi";
+import { useServiceBilling } from "@/hooks/useServiceBilling";
 import { devLog } from "@/lib/devLog";
+import { toast } from "sonner";
 import type { DomainDetails } from "@/types/domain-manage";
 
 interface DomainManagePageProps {
@@ -27,6 +33,8 @@ export function DomainManagePage({ domain, domainName }: DomainManagePageProps) 
   const [activeTab, setActiveTab] = useState("overview");
   const [nameservers, setNameservers] = useState<string[]>(domain.nameservers ?? []);
   const [updateNameservers] = useUpdateNameserversMutation();
+  const [updateRegistrarLock] = useUpdateAdminDomainRegistrarLockMutation();
+  const { changeAutoRenew } = useServiceBilling();
   const [renewDomain, { isLoading: isRenewing }] = useRenewDomainMutation();
 
   const breadcrumbs = [
@@ -36,9 +44,8 @@ export function DomainManagePage({ domain, domainName }: DomainManagePageProps) 
     { label: domain.name },
   ];
 
-  const handleAutoRenewalChange = (enabled: boolean) => {
-    // TODO: Backend PATCH /domains/:domain for auto-renewal when available
-  };
+  const handleAutoRenewalChange = async (enabled: boolean) =>
+    domain.serviceId ? changeAutoRenew(domain.serviceId, enabled) : false;
 
   const handleNameserversChange = async (newNameservers: string[]) => {
     try {
@@ -46,11 +53,19 @@ export function DomainManagePage({ domain, domainName }: DomainManagePageProps) 
       setNameservers(newNameservers);
     } catch (err) {
       devLog("Failed to update nameservers:", err);
+      toast.error((err as { data?: { message?: string } })?.data?.message ?? "Could not change the nameservers");
     }
   };
 
-  const handleLockChange = (locked: boolean) => {
-    // TODO: Backend support for registrar lock when available
+  const handleLockChange = async (locked: boolean): Promise<boolean> => {
+    try {
+      await updateRegistrarLock({ domainName, locked }).unwrap();
+      toast.success(locked ? "Domain locked" : "Domain unlocked");
+      return true;
+    } catch (err) {
+      toast.error((err as { data?: { message?: string } })?.data?.message ?? "Could not change the domain lock");
+      return false;
+    }
   };
 
   const handleRenew = async () => {
@@ -63,6 +78,7 @@ export function DomainManagePage({ domain, domainName }: DomainManagePageProps) 
       // Cache invalidation will refetch domain details in the parent page
     } catch (err) {
       devLog("Renew failed:", err);
+      toast.error((err as { data?: { message?: string } })?.data?.message ?? "Could not prepare the renewal invoice");
     }
   };
 

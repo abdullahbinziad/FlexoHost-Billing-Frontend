@@ -29,6 +29,7 @@ export interface HostingService {
   };
   productType: "hosting" | "vps" | "dedicated" | "domain" | "email" | "license";
   serverLocation?: string;
+  autoRenew?: boolean;
   pendingReason?: "unpaid_invoice" | "provisioning";
 }
 

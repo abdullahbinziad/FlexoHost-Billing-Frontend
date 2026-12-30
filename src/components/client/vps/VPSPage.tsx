@@ -14,7 +14,7 @@ export function VPSPage() {
   });
 
   const handleManage = (serviceId: string) => router.push(`/vps/${serviceId}`);
-  const handleOrderNew = () => { window.location.href = "/checkout"; };
+  const handleOrderNew = () => { router.push("/checkout?type=vps"); };
 
   return (
     <ClientServicesPageFrame

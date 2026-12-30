@@ -141,7 +141,7 @@ export function EmailsHubPage() {
             <Link href="/hosting">All hosting</Link>
           </Button>
           <Button asChild>
-            <Link href="/checkout">
+            <Link href="/checkout?type=hosting">
               <Plus className="h-4 w-4 mr-2" />
               Order hosting
             </Link>
@@ -166,7 +166,7 @@ export function EmailsHubPage() {
             </CardHeader>
             <CardContent className="flex flex-wrap gap-2">
               <Button asChild>
-                <Link href="/checkout">Order hosting</Link>
+                <Link href="/checkout?type=hosting">Order hosting</Link>
               </Button>
               <Button variant="outline" asChild>
                 <Link href="/hosting">View hosting</Link>
