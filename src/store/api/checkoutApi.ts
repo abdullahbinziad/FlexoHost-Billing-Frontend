@@ -36,6 +36,7 @@ export interface ValidatePromoCodeResponse {
 export interface GetCheckoutDataResponse {
   billingCycleOptions?: BillingCycleOption[];
   serverLocations?: ServerLocation[];
+  osTemplates?: string[];
   availableAddons?: Addon[];
   billingContacts?: BillingContact[];
   paymentMethods?: PaymentMethod[];

@@ -60,6 +60,7 @@ export function ProductForm({ open, onOpenChange, onSubmit, initialData, variant
         moduleName: initialData?.module?.name || "cpanel",
         serverGroup: initialData?.module?.serverGroup || "Web Hosting",
         whmPackageName: initialData?.module?.packageName || "",
+        osTemplates: initialData?.module?.osTemplates || [] as string[],
         // Free Domain
         freeDomainType: (initialData?.freeDomain?.type || "none") as "none" | "once" | "recurring",
         freeDomainPaymentTerms: initialData?.freeDomain?.paymentTerms || [] as string[],
@@ -108,7 +109,8 @@ export function ProductForm({ open, onOpenChange, onSubmit, initialData, variant
             module: {
                 name: formData.moduleName,
                 serverGroup: formData.serverGroup,
-                packageName: formData.whmPackageName
+                packageName: formData.whmPackageName,
+                osTemplates: formData.type === "vps" ? formData.osTemplates : []
             },
             freeDomain: {
                 enabled: formData.freeDomainType !== "none",
@@ -146,7 +148,6 @@ export function ProductForm({ open, onOpenChange, onSubmit, initialData, variant
                         <ModuleConfiguration
                             formData={formData}
                             setFormData={setFormData}
-                            handleChange={handleChange}
                         />
 
                         <FreeDomainSettings

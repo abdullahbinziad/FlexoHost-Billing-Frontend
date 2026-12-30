@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/select";
 import { ConfirmActionDialog } from "@/components/shared/ConfirmActionDialog";
 import type { Product, ProductType } from "@/types/admin";
-import { SERVER_GROUP_OPTIONS } from "@/types/admin";
+import { useServerGroupNames } from "@/hooks/useServerOptions";
 
 /** Product type filter options for admin products list */
 const PRODUCT_TYPE_FILTER_OPTIONS: { value: string; label: string }[] = [
@@ -52,6 +52,7 @@ export function AdminProductsList({
     editProductHref,
 }: AdminProductsListProps) {
     const [page, setPage] = useState(1);
+    const groupNames = useServerGroupNames();
     const [pageSize, setPageSize] = useState(20);
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedType, setSelectedType] = useState<string>("all");
@@ -239,7 +240,7 @@ export function AdminProductsList({
                     </SelectTrigger>
                     <SelectContent>
                         <SelectItem value="all">All Categories</SelectItem>
-                        {SERVER_GROUP_OPTIONS.map((group) => (
+                        {groupNames.map((group) => (
                             <SelectItem key={group} value={group}>
                                 {group}
                             </SelectItem>

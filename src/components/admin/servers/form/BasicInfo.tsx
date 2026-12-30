@@ -5,7 +5,6 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -13,7 +12,8 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { ServerConfig, SERVER_GROUP_OPTIONS } from "@/types/admin";
+import type { ServerConfig } from "@/types/admin";
+import { useServerGroupNames, useServerLocations } from "@/hooks/useServerOptions";
 import { Server, ChevronDown } from "lucide-react";
 
 interface BasicInfoProps {
@@ -23,6 +23,9 @@ interface BasicInfoProps {
 }
 
 export function BasicInfo({ formData, handleChange, setFormData }: BasicInfoProps) {
+    const locations = useServerLocations();
+    const groupNames = useServerGroupNames(formData.groups);
+
     return (
         <Card>
             <CardHeader className="pb-3">
@@ -90,23 +93,23 @@ export function BasicInfo({ formData, handleChange, setFormData }: BasicInfoProp
                     </div>
 
                     <div className="space-y-2">
-                        <Label className="text-sm font-medium">Server Location</Label>
-                        <Select
+                        <Label htmlFor="location" className="text-sm font-medium">Server Location *</Label>
+                        <Input
+                            id="location"
+                            name="location"
+                            list="server-locations"
                             value={formData.location}
-                            onValueChange={(value: any) => setFormData(prev => ({ ...prev, location: value }))}
-                        >
-                            <SelectTrigger className="h-10">
-                                <SelectValue placeholder="Select Location" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="USA">USA</SelectItem>
-                                <SelectItem value="Malaysia">Malaysia</SelectItem>
-                                <SelectItem value="Singapore">Singapore</SelectItem>
-                                <SelectItem value="Bangladesh">Bangladesh</SelectItem>
-                                <SelectItem value="Germany">Germany</SelectItem>
-                                <SelectItem value="Finland">Finland</SelectItem>
-                            </SelectContent>
-                        </Select>
+                            onChange={handleChange}
+                            placeholder="e.g., Bangladesh"
+                            required
+                            className="h-10"
+                        />
+                        <datalist id="server-locations">
+                            {locations.map((location) => (
+                                <option key={location} value={location} />
+                            ))}
+                        </datalist>
+                        <p className="text-xs text-muted-foreground">Customers see this name at checkout.</p>
                     </div>
 
                     <div className="space-y-2">
@@ -126,7 +129,7 @@ export function BasicInfo({ formData, handleChange, setFormData }: BasicInfoProp
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="start" className="w-[var(--radix-dropdown-menu-trigger-width)]">
-                                {SERVER_GROUP_OPTIONS.map((group) => (
+                                {groupNames.map((group) => (
                                     <DropdownMenuCheckboxItem
                                         key={group}
                                         checked={formData.groups?.includes(group) ?? false}
@@ -136,7 +139,8 @@ export function BasicInfo({ formData, handleChange, setFormData }: BasicInfoProp
                                                 const next = checked
                                                     ? [...current, group]
                                                     : current.filter((g) => g !== group);
-                                                return { ...prev, groups: next.length ? next : ["Web Hosting"] };
+                                                // A server must stay in at least one group.
+                                                return next.length ? { ...prev, groups: next } : prev;
                                             });
                                         }}
                                     >

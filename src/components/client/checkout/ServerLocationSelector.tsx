@@ -93,8 +93,8 @@ export function ServerLocationSelector({
                 {location.country}
               </span>
               
-              {/* Flag Icon */}
-              <div
+              {/* Flag Icon. A custom location may have none. */}
+              {(flagComponents[location.countryCode] || location.flag) && <div
                 className={cn(
                   "flex-shrink-0 w-7 h-5 rounded overflow-hidden border transition-all",
                   isSelected
@@ -110,7 +110,7 @@ export function ServerLocationSelector({
                 ) : (
                   <span className="text-xl">{location.flag}</span>
                 )}
-              </div>
+              </div>}
             </label>
           );
         })}

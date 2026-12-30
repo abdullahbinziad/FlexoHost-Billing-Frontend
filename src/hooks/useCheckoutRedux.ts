@@ -11,6 +11,7 @@ import {
   setDomainAction,
   setSelectedDomain,
   setServerLocation,
+  setOsTemplate,
   toggleAddon,
   setBillingContact,
   setUseDefaultRegistrant,
@@ -104,6 +105,7 @@ export function useCheckoutRedux(
   const productName = resolvedOptions.productName ?? "Hosting Product";
   const checkoutMode = resolvedOptions.checkoutMode ?? checkout.mode ?? "service";
   const isDomainOnly = checkoutMode === "domain";
+  const isDomainOptional = !isDomainOnly && checkout.productType === "vps";
 
   // Calculate order summary based on form data
   const orderSummary: OrderSummary = useMemo(() => {
@@ -201,6 +203,7 @@ export function useCheckoutRedux(
       dispatch(setSelectedDomain(domain)),
     setServerLocation: (location: ServerLocation) =>
       dispatch(setServerLocation(location)),
+    setOsTemplate: (osTemplate: string | undefined) => dispatch(setOsTemplate(osTemplate)),
     toggleAddon: (addon: Addon) => dispatch(toggleAddon(addon)),
     setBillingContact: (contact: BillingContact) =>
       dispatch(setBillingContact(contact)),
@@ -268,7 +271,8 @@ export function useCheckoutRedux(
         },
       };
     } else {
-      domain = { action: domainAction };
+      // No domain chosen, which only a VPS order allows.
+      domain = { action: "use-owned" };
     }
 
     // Build client identity
@@ -290,6 +294,7 @@ export function useCheckoutRedux(
       currency: selectedCurrency.code,
       domain,
       serverLocation: isDomainOnly ? undefined : formData.serverLocation?.id,
+      osTemplate: isDomainOnly ? undefined : formData.osTemplate,
       paymentMethod: formData.paymentMethod?.id ?? "sslcommerz",
       client,
       coupon: formData.promoCode || undefined,
@@ -311,8 +316,8 @@ export function useCheckoutRedux(
       return;
     }
 
-    // Domain is mandatory — must register, transfer, or use own domain
-    if (!checkout.formData.selectedDomain) {
+    // A domain is mandatory (register, transfer or own), except for a VPS
+    if (!isDomainOptional && !checkout.formData.selectedDomain) {
       fail(
         isDomainOnly
           ? "Please select a domain to continue."

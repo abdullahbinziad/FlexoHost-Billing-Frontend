@@ -11,6 +11,8 @@ import { toast } from "sonner";
 import { Loader2, RefreshCw } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { getServerModule } from "@/constants/serverModules";
+import { apiErrorMessage } from "@/lib/apiErrorMessage";
 
 export default function EditServerPage({ params }: { params: Promise<{ id: string }> }) {
     const router = useRouter();
@@ -20,13 +22,15 @@ export default function EditServerPage({ params }: { params: Promise<{ id: strin
     const [updateServer, { isLoading: isUpdating }] = useUpdateServerMutation();
     const [syncAccounts, { isLoading: isSyncing }] = useSyncServerAccountsMutation();
 
+    const serverModule = getServerModule(server?.module?.type);
+
     const handleSubmit = async (data: Omit<ServerConfig, "id">) => {
         try {
             await updateServer({ id, data }).unwrap();
             toast.success("Server updated successfully");
             router.push("/admin/server-config");
         } catch (error) {
-            toast.error("Failed to update server");
+            toast.error(apiErrorMessage(error, "Failed to update server"));
             devLog(error);
         }
     };
@@ -38,13 +42,10 @@ export default function EditServerPage({ params }: { params: Promise<{ id: strin
     const handleSyncAccounts = async () => {
         try {
             const result = await syncAccounts(id).unwrap();
-            toast.success(`Accounts: ${result.count} / ${result.maxAccounts}`);
+            toast.success(`Synced: ${result.count} / ${result.maxAccounts} ${serverModule?.accountsLabel}, ${result.packageCount} plan(s)`);
             refetch();
         } catch (err: unknown) {
-            const message = err && typeof err === "object" && "data" in err
-                ? (err as { data?: { message?: string } }).data?.message
-                : "Failed to sync accounts";
-            toast.error(message ?? "Failed to sync accounts");
+            toast.error(apiErrorMessage(err, "Failed to sync the server"));
         }
     };
 
@@ -60,7 +61,6 @@ export default function EditServerPage({ params }: { params: Promise<{ id: strin
         return <div>Server not found</div>;
     }
 
-    const isCpanel = server.module?.type === "cpanel";
     const accountsDisplay =
         server.accountCount != null
             ? `${server.accountCount} / ${server.maxAccounts ?? 200}`
@@ -80,34 +80,36 @@ export default function EditServerPage({ params }: { params: Promise<{ id: strin
                 ]}
                 backHref="/admin/server-config"
             />
-            {isCpanel && (
+            {serverModule && (
                 <Card>
                     <CardHeader className="pb-2">
-                        <span className="text-sm font-medium">cPanel accounts</span>
+                        <span className="text-sm font-medium">Usage and plans</span>
                     </CardHeader>
                     <CardContent className="flex flex-wrap items-center gap-4">
                         <div className="text-sm">
-                            <span className="text-muted-foreground">Accounts: </span>
+                            <span className="text-muted-foreground capitalize">{serverModule.accountsLabel}: </span>
                             <span className="font-medium">{accountsDisplay}</span>
                             {lastSynced && (
                                 <span className="text-muted-foreground text-xs ml-2">
                                     Last synced: {lastSynced}
                                 </span>
                             )}
+                            <p className="text-xs text-muted-foreground mt-1">
+                                Plans: {server.whmPackages?.length ? server.whmPackages.join(", ") : "none synced yet"}
+                            </p>
                         </div>
                         <Button
                             size="sm"
                             variant="outline"
                             onClick={handleSyncAccounts}
                             disabled={isSyncing}
-                            title="Sync account count from WHM"
                         >
                             {isSyncing ? (
                                 <Loader2 className="w-4 h-4 animate-spin mr-2" />
                             ) : (
                                 <RefreshCw className="w-4 h-4 mr-2" />
                             )}
-                            Sync accounts
+                            Sync
                         </Button>
                     </CardContent>
                 </Card>

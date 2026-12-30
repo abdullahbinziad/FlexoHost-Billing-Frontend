@@ -49,6 +49,8 @@ type ProductRow = {
     domain: string;
     billingCycle: string;
     serverLocation: string;
+    /** VPS only. Empty means the product default. */
+    osTemplate: string;
     quantity: number;
     priceOverride: string;
 };
@@ -135,6 +137,7 @@ export default function AddNewOrderPage() {
             domain: "",
             billingCycle: "annually",
             serverLocation: SELECT_SENTINEL.AUTO,
+            osTemplate: "",
             quantity: 1,
             priceOverride: "",
         }
@@ -171,6 +174,10 @@ export default function AddNewOrderPage() {
     const hostingVpsProducts = allProducts.filter(
         (p) => p.type === "hosting" || p.type === "vps"
     );
+    const getOsTemplates = (productId: string): string[] => {
+        const product = hostingVpsProducts.find((x) => (x.id ?? (x as any)._id) === productId);
+        return product?.type === "vps" ? product.module?.osTemplates ?? [] : [];
+    };
 
     useEffect(() => {
         setProducts((prev) =>
@@ -188,7 +195,7 @@ export default function AddNewOrderPage() {
     const addProductRow = () => {
         setProducts([...products, {
             id: Math.random().toString(36).slice(2, 9),
-            productId: SELECT_SENTINEL.NONE, domain: "", billingCycle: "annually", serverLocation: SELECT_SENTINEL.AUTO, quantity: 1, priceOverride: ""
+            productId: SELECT_SENTINEL.NONE, domain: "", billingCycle: "annually", serverLocation: SELECT_SENTINEL.AUTO, osTemplate: "", quantity: 1, priceOverride: ""
         }]);
     };
     const removeProductRow = (id: string) => {
@@ -198,6 +205,7 @@ export default function AddNewOrderPage() {
         setProducts(products.map((p) => {
             if (p.id !== id) return p;
             const next = { ...p, [field]: value };
+            if (field === "productId") next.osTemplate = "";
             if (field === "productId" || field === "billingCycle") {
                 const prod = hostingVpsProducts.find((x) => (x.id ?? (x as any)._id) === next.productId);
                 const enabled = getEnabledBillingCycles(prod, currency);
@@ -396,6 +404,7 @@ export default function AddNewOrderPage() {
                     currency,
                     domain: domainPayload,
                     serverLocation: serverLoc,
+                    osTemplate: firstProduct.osTemplate || undefined,
                     paymentMethod,
                     coupon: promoCode || undefined,
                     agreeToTerms: true,
@@ -759,6 +768,24 @@ export default function AddNewOrderPage() {
                                                         <SelectItem value={SELECT_SENTINEL.AUTO}>Auto</SelectItem>
                                                         {serverLocations.map((loc) => (
                                                             <SelectItem key={loc.id} value={loc.id}>{loc.name}</SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
+                                        )}
+                                        {getOsTemplates(product.productId).length > 0 && (
+                                            <div className="space-y-1.5">
+                                                <Label className="text-sm font-medium">Operating System</Label>
+                                                <Select
+                                                    value={product.osTemplate || getOsTemplates(product.productId)[0]}
+                                                    onValueChange={(val) => updateProduct(product.id, "osTemplate", val)}
+                                                >
+                                                    <SelectTrigger className="bg-white dark:bg-background h-10">
+                                                        <SelectValue />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        {getOsTemplates(product.productId).map((name) => (
+                                                            <SelectItem key={name} value={name}>{name}</SelectItem>
                                                         ))}
                                                     </SelectContent>
                                                 </Select>

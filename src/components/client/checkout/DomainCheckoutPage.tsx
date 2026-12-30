@@ -282,7 +282,6 @@ export function DomainCheckoutPage({ referral }: DomainCheckoutPageProps) {
               agreeToTerms={formData.agreeToTerms || false}
               onAgreeToTermsChange={setAgreeToTerms}
               onCheckout={handleCheckout}
-              hasDomain
               onPromoCodeApply={async (code: string) => {
                 try {
                   const result = await validateCoupon({

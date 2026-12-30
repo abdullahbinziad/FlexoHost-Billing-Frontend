@@ -42,7 +42,7 @@ export function getEligibleServersForHostingOrderItem(
       return sg.length === 0 || configuredGroups.some((g) => (sg as readonly string[]).includes(g));
     });
   }
-  if (location) {
+  if (location && location.toLowerCase() !== "auto") {
     list = list.filter((s) => String(s.location || "") === location);
   }
   list = list.filter((s) => {

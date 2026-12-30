@@ -1,81 +1,73 @@
 /**
  * ModuleConfiguration Component
  *
- * Handles server module configuration including module type, server group, and package name.
- * For cPanel hosting products, WHM package names are loaded from all enabled servers in the
- * selected server group (union of synced whmPackages).
+ * Server module, server group and plan of a product, plus the operating systems of a VPS.
+ * Plans come from the last sync of the enabled servers in the selected group.
  */
 
 "use client";
 
-import { useMemo } from "react";
+import type { Dispatch, SetStateAction } from "react";
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Settings, AlertTriangle, RefreshCw } from "lucide-react";
-import { SERVER_GROUP_OPTIONS, getServerGroups } from "@/types/admin";
+import { Settings } from "lucide-react";
+import { getServerGroups } from "@/types/admin";
 import type { ProductType, ServerConfig } from "@/types/admin";
-import { useGetServersQuery } from "@/store/api/serverApi";
+import { useGetServerOsTemplatesQuery, useGetServersQuery } from "@/store/api/serverApi";
+import { apiErrorMessage } from "@/lib/apiErrorMessage";
 import { MODULE_TYPE, SELECT_SENTINEL } from "@/constants/status";
+import { MODULES_BY_PRODUCT_TYPE, SERVER_MODULES, getServerModule } from "@/constants/serverModules";
+import { useServerGroupNames } from "@/hooks/useServerOptions";
+
+interface ModuleFields {
+    moduleName: string;
+    serverGroup: string;
+    whmPackageName: string;
+    osTemplates: string[];
+    type: ProductType;
+}
 
 interface ModuleConfigurationProps {
-    formData: {
-        moduleName: string;
-        serverGroup: string;
-        whmPackageName: string;
-        type: ProductType;
-    };
-    setFormData: (updater: (prev: any) => any) => void;
-    handleChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+    formData: ModuleFields;
+    // The product form keeps more fields than the ones used here.
+    setFormData: Dispatch<SetStateAction<any>>;
 }
 
-/** WHM package names from all enabled cPanel servers that belong to the given server group. */
-function collectWhmPackagesForServerGroup(servers: ServerConfig[] | undefined, serverGroup: string): string[] {
-    const g = serverGroup.trim();
-    if (!g) return [];
-    const eligible = (servers || []).filter((s) => {
-        if (s.isEnabled === false) return false;
-        if (String(s.module?.type || "").toLowerCase() !== "cpanel") return false;
-        return getServerGroups(s).includes(g as (typeof SERVER_GROUP_OPTIONS)[number]);
-    });
-    const names = new Set<string>();
-    for (const s of eligible) {
-        for (const p of s.whmPackages || []) {
-            const n = String(p || "").trim();
-            if (n) names.add(n);
-        }
-    }
-    return Array.from(names).sort((a, b) => a.localeCompare(b));
-}
-
-export function ModuleConfiguration({ formData, setFormData, handleChange }: ModuleConfigurationProps) {
-    const { data: servers = [], isLoading: serversLoading } = useGetServersQuery();
-
-    const isCpanelHosting =
-        formData.type === "hosting" && String(formData.moduleName || "").toLowerCase() === "cpanel";
-
-    const packagesForGroup = useMemo(
-        () => (isCpanelHosting ? collectWhmPackagesForServerGroup(servers, formData.serverGroup) : []),
-        [isCpanelHosting, servers, formData.serverGroup]
+function findServers(servers: ServerConfig[], moduleName: string, serverGroup: string): ServerConfig[] {
+    return servers.filter(
+        (server) =>
+            server.isEnabled !== false &&
+            server.module?.type === moduleName &&
+            getServerGroups(server).includes(serverGroup)
     );
+}
 
-    const whmPackageSelectOptions = useMemo(() => {
-        const cur = String(formData.whmPackageName || "").trim();
-        if (cur && !packagesForGroup.includes(cur)) {
-            return [cur, ...packagesForGroup];
-        }
-        return packagesForGroup;
-    }, [packagesForGroup, formData.whmPackageName]);
+function getPlanNames(servers: ServerConfig[]): string[] {
+    return Array.from(new Set(servers.flatMap((server) => server.whmPackages ?? []))).sort();
+}
 
-    const handleServerGroupChange = (value: string) => {
-        const nextPackages = collectWhmPackagesForServerGroup(servers, value);
-        setFormData((prev: any) => {
-            const cur = String(prev.whmPackageName || "").trim();
-            const keep = cur && nextPackages.includes(cur) ? cur : "";
-            return { ...prev, serverGroup: value, whmPackageName: keep };
-        });
+export function ModuleConfiguration({ formData, setFormData }: ModuleConfigurationProps) {
+    const { data: servers = [], isLoading } = useGetServersQuery();
+    const groupNames = useServerGroupNames([formData.serverGroup]);
+    const update = (changes: Partial<ModuleFields>) =>
+        setFormData((prev: ModuleFields) => ({ ...prev, ...changes }));
+
+    const module = getServerModule(formData.moduleName);
+    const isManual = formData.moduleName === MODULE_TYPE.NONE;
+    const moduleOptions = MODULES_BY_PRODUCT_TYPE[formData.type] ?? [];
+    const matchingServers = findServers(servers, formData.moduleName, formData.serverGroup);
+    const planNames = getPlanNames(matchingServers);
+    const currentPlan = formData.whmPackageName.trim();
+    const planOptions = currentPlan && !planNames.includes(currentPlan) ? [currentPlan, ...planNames] : planNames;
+
+    const changeServers = (changes: Pick<Partial<ModuleFields>, "moduleName" | "serverGroup">) => {
+        const next = { ...formData, ...changes };
+        const plans = getPlanNames(findServers(servers, next.moduleName, next.serverGroup));
+        update({ ...changes, whmPackageName: plans.includes(currentPlan) ? currentPlan : "" });
     };
 
     return (
@@ -87,7 +79,7 @@ export function ModuleConfiguration({ formData, setFormData, handleChange }: Mod
                     </div>
                     <div>
                         <CardTitle className="text-base">Module Configuration</CardTitle>
-                        <CardDescription>Configure automation and server settings</CardDescription>
+                        <CardDescription>Where and how this product is set up after payment</CardDescription>
                     </div>
                 </div>
             </CardHeader>
@@ -95,18 +87,19 @@ export function ModuleConfiguration({ formData, setFormData, handleChange }: Mod
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
                         <Label className="text-sm font-medium">Module Name</Label>
-                        <Select
-                            value={formData.moduleName}
-                            onValueChange={(value) => setFormData((prev: any) => ({ ...prev, moduleName: value }))}
-                        >
+                        <Select value={formData.moduleName} onValueChange={(moduleName) => changeServers({ moduleName })}>
                             <SelectTrigger className="h-10">
                                 <SelectValue placeholder="Select Module" />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value={MODULE_TYPE.CPANEL}>cPanel</SelectItem>
-                                <SelectItem value={MODULE_TYPE.DIRECTADMIN}>DirectAdmin</SelectItem>
-                                <SelectItem value={MODULE_TYPE.PLESK}>Plesk</SelectItem>
-                                <SelectItem value={MODULE_TYPE.VIRTUALIZOR}>Virtualizor</SelectItem>
+                                {moduleOptions.map((type) => (
+                                    <SelectItem key={type} value={type}>{SERVER_MODULES[type].label}</SelectItem>
+                                ))}
+                                {!isManual && !moduleOptions.includes(formData.moduleName) && (
+                                    <SelectItem value={formData.moduleName}>
+                                        {formData.moduleName} (not supported for this product)
+                                    </SelectItem>
+                                )}
                                 <SelectItem value={MODULE_TYPE.NONE}>None / Manual</SelectItem>
                             </SelectContent>
                         </Select>
@@ -114,15 +107,13 @@ export function ModuleConfiguration({ formData, setFormData, handleChange }: Mod
 
                     <div className="space-y-2">
                         <Label className="text-sm font-medium">Server Group</Label>
-                        <Select value={formData.serverGroup} onValueChange={handleServerGroupChange}>
+                        <Select value={formData.serverGroup} onValueChange={(serverGroup) => changeServers({ serverGroup })}>
                             <SelectTrigger className="h-10">
                                 <SelectValue placeholder="Select Server Group" />
                             </SelectTrigger>
                             <SelectContent>
-                                {SERVER_GROUP_OPTIONS.map((group) => (
-                                    <SelectItem key={group} value={group}>
-                                        {group}
-                                    </SelectItem>
+                                {groupNames.map((group) => (
+                                    <SelectItem key={group} value={group}>{group}</SelectItem>
                                 ))}
                             </SelectContent>
                         </Select>
@@ -130,81 +121,100 @@ export function ModuleConfiguration({ formData, setFormData, handleChange }: Mod
                 </div>
 
                 <div className="space-y-2">
-                    <Label htmlFor="whmPackageName" className="text-sm font-medium">
-                        WHM Package Name
+                    <Label htmlFor="planName" className="text-sm font-medium">
+                        {module?.packageLabel ?? "Package Name"}
                     </Label>
-                    {isCpanelHosting ? (
-                        <>
-                            <div className="flex items-center gap-2">
-                                <Select
-                                    value={formData.whmPackageName?.trim() ? formData.whmPackageName : SELECT_SENTINEL.NONE}
-                                    onValueChange={(v) =>
-                                        setFormData((prev: any) => ({
-                                            ...prev,
-                                            whmPackageName: v === SELECT_SENTINEL.NONE ? "" : v,
-                                        }))
-                                    }
-                                    disabled={serversLoading}
-                                >
-                                    <SelectTrigger id="whmPackageName" className="h-10 w-full font-mono text-sm">
-                                        <SelectValue
-                                            placeholder={
-                                                serversLoading ? "Loading servers…" : "Select WHM package"
-                                            }
-                                        />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value={SELECT_SENTINEL.NONE}>— Select package —</SelectItem>
-                                        {whmPackageSelectOptions.map((pkg) => (
-                                            <SelectItem key={pkg} value={pkg}>
-                                                {pkg}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                <div className="flex shrink-0 gap-1 text-muted-foreground" title="Must match WHM">
-                                    <AlertTriangle className="h-5 w-5 text-yellow-600" />
-                                    <RefreshCw className="h-5 w-5" aria-hidden />
-                                </div>
-                            </div>
-                            {!serversLoading && packagesForGroup.length === 0 ? (
-                                <p className="text-xs text-amber-800 dark:text-amber-200/90">
-                                    No WHM packages found for servers in &quot;{formData.serverGroup}&quot;. Sync
-                                    packages on each cPanel server in{" "}
-                                    <Link href="/admin/server-config" className="underline font-medium">
-                                        Server Config
-                                    </Link>{" "}
-                                    (Sync accounts), or add servers to this group.
-                                </p>
-                            ) : (
-                                <p className="text-xs text-muted-foreground">
-                                    Packages are merged from all enabled cPanel servers assigned to this server group.
-                                </p>
-                            )}
-                        </>
+                    {module ? (
+                        <Select
+                            value={currentPlan || SELECT_SENTINEL.NONE}
+                            onValueChange={(plan) => update({ whmPackageName: plan === SELECT_SENTINEL.NONE ? "" : plan })}
+                            disabled={isLoading}
+                        >
+                            <SelectTrigger id="planName" className="h-10 w-full font-mono text-sm">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value={SELECT_SENTINEL.NONE}>— Select —</SelectItem>
+                                {planOptions.map((plan) => (
+                                    <SelectItem key={plan} value={plan}>{plan}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
                     ) : (
-                        <>
-                            <div className="flex items-center gap-2">
-                                <Input
-                                    id="whmPackageName"
-                                    name="whmPackageName"
-                                    value={formData.whmPackageName}
-                                    onChange={handleChange}
-                                    placeholder="e.g. 2 GB BDIX"
-                                    className="h-10"
-                                />
-                                <div className="flex gap-1 text-muted-foreground">
-                                    <AlertTriangle className="w-5 h-5 text-yellow-600" />
-                                    <RefreshCw className="w-5 h-5" />
-                                </div>
-                            </div>
-                            <p className="text-xs text-muted-foreground">
-                                Enter the exact package name as configured on the control panel server
-                            </p>
-                        </>
+                        <Input
+                            id="planName"
+                            value={formData.whmPackageName}
+                            onChange={(e) => update({ whmPackageName: e.target.value })}
+                            placeholder="e.g. 2 GB BDIX"
+                            className="h-10"
+                        />
+                    )}
+                    {isManual && (
+                        <p className="text-xs text-muted-foreground">Staff set up each order of this product by hand.</p>
+                    )}
+                    {module && !isLoading && planNames.length === 0 && (
+                        <p className="text-xs text-amber-800 dark:text-amber-200/90">
+                            No plans found for {module.label} servers in &quot;{formData.serverGroup}&quot;. Add a server
+                            to this group, then press Sync in{" "}
+                            <Link href="/admin/server-config" className="underline font-medium">Server Config</Link>.
+                        </p>
                     )}
                 </div>
+
+                {formData.type === "vps" && module && (
+                    <OsTemplatePicker
+                        serverId={matchingServers[0]?.id}
+                        selected={formData.osTemplates}
+                        onChange={(osTemplates) => update({ osTemplates })}
+                    />
+                )}
             </CardContent>
         </Card>
+    );
+}
+
+interface OsTemplatePickerProps {
+    /** Server to read the installed operating systems from */
+    serverId?: string;
+    selected: string[];
+    onChange: (selected: string[]) => void;
+}
+
+function OsTemplatePicker({ serverId, selected, onChange }: OsTemplatePickerProps) {
+    const { data: installed = [], isFetching, error } = useGetServerOsTemplatesQuery(serverId ?? "", { skip: !serverId });
+    const options = Array.from(new Set([...selected, ...installed]));
+
+    return (
+        <div className="space-y-2">
+            <Label className="text-sm font-medium">Operating Systems *</Label>
+            <p className="text-xs text-muted-foreground">
+                Customers choose one of these at checkout. Each one must be installed on every server in the group.
+            </p>
+            {isFetching && <p className="text-xs text-muted-foreground">Loading from the server…</p>}
+            {Boolean(error) && (
+                <p className="text-xs text-destructive">
+                    {apiErrorMessage(error, "Could not read the operating systems from the server.")}
+                </p>
+            )}
+            {options.length > 0 && (
+                <div className="max-h-56 space-y-2 overflow-y-auto rounded-md border p-3">
+                    {options.map((name) => (
+                        <div key={name} className="flex items-center gap-2">
+                            <Checkbox
+                                id={`os-${name}`}
+                                checked={selected.includes(name)}
+                                onCheckedChange={(checked) =>
+                                    onChange(checked === true ? [...selected, name] : selected.filter((os) => os !== name))
+                                }
+                            />
+                            <Label htmlFor={`os-${name}`} className="cursor-pointer font-mono text-xs font-normal">
+                                {name}
+                                {selected[0] === name && <span className="ml-2 text-muted-foreground">default</span>}
+                            </Label>
+                        </div>
+                    ))}
+                </div>
+            )}
+        </div>
     );
 }

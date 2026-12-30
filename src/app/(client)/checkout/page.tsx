@@ -21,6 +21,8 @@ const LOCATION_TO_COUNTRY_CODE: Record<string, string> = {
   finland: "FI",
 };
 
+const NO_OS_TEMPLATES: string[] = [];
+
 function normalizeServerLocations(locations: ServerLocation[] | undefined): ServerLocation[] {
   return (locations ?? []).map((location) => {
     const normalizedCountry = String(location.country || location.id || "").trim();
@@ -29,7 +31,7 @@ function normalizeServerLocations(locations: ServerLocation[] | undefined): Serv
     return {
       id: String(location.id),
       country: normalizedCountry,
-      countryCode: countryCode || "US",
+      countryCode,
       flag: location.flag || "",
     };
   });
@@ -65,6 +67,8 @@ export default function Checkout() {
     skip: mode === "domain" || !productId,
   });
   const serverLocations = normalizeServerLocations(checkoutData?.serverLocations);
+
+  const osTemplates = checkoutData?.osTemplates ?? NO_OS_TEMPLATES;
 
   // Redirect if no product ID or error
   useEffect(() => {
@@ -106,6 +110,7 @@ export default function Checkout() {
       basePrice={0} // Calculated from billing cycle options
       billingCycleOptions={[]} // Dynamically generated in CheckoutPage from product data
       serverLocations={serverLocations}
+      osTemplates={osTemplates}
       availableAddons={availableAddons}
       billingContacts={
         isAuthenticated && user
