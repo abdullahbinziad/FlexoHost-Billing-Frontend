@@ -42,6 +42,15 @@ const nextConfig: NextConfig = {
       // cookies and bodies (Next.js rewrites may not forward Cookie reliably).
     ];
   },
+  // Addresses used in emails that have no page of their own.
+  async redirects() {
+    return [
+      { source: "/invoices/:id/pay", destination: "/invoices/:id", permanent: false },
+      { source: "/domains/:domain/renew", destination: "/domains/:domain", permanent: false },
+      { source: "/client", destination: "/", permanent: false },
+      { source: "/support", destination: "/tickets/new", permanent: false },
+    ];
+  },
   async headers() {
     return [
       {
